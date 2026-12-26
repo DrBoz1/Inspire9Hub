@@ -44,6 +44,31 @@ export function sortReviews(items: ReviewItem[]) {
   return [...items].sort((a, b) => (a.submittedOn ?? "9999").localeCompare(b.submittedOn ?? "9999") || a.name.localeCompare(b.name));
 }
 
+export type InductionCheck = { key: "guide" | "emergency" | "contact"; ok: boolean; label: string };
+
+/** What should be there before someone gets access. Staff can still approve without it; the page just asks first. */
+export function inductionChecks(item: Pick<ReviewItem, "acknowledged" | "emergency" | "email" | "mobile">): InductionCheck[] {
+  const contact = item.email && item.mobile ? "Email and mobile" : item.email ? "No mobile number" : item.mobile ? "No email address" : "No email or mobile";
+  return [
+    { key: "guide", ok: item.acknowledged, label: item.acknowledged ? "House guide accepted" : "House guide not accepted" },
+    { key: "emergency", ok: item.emergency !== null, label: item.emergency ? "Emergency details" : "No emergency details" },
+    { key: "contact", ok: Boolean(item.email && item.mobile), label: contact },
+  ];
+}
+
+/** Cuts free text around anything that reads as a phone number: nine digits or more, spaces and brackets allowed. */
+export function splitPhones(text: string): { text: string; tel?: string }[] {
+  const parts: { text: string; tel?: string }[] = [];
+  text.split(/(\+?\(?\d[\d ()-]{7,}\d)/).forEach((part, i) => {
+    const tel = i % 2 ? part.replace(/[^\d+]/g, "") : "";
+    const last = parts.at(-1);
+    if (tel.replace("+", "").length >= 9) parts.push({ text: part, tel });
+    else if (last && !last.tel) last.text += part;
+    else if (part) parts.push({ text: part });
+  });
+  return parts;
+}
+
 export type Outcome = "Approved" | "Rejected";
 export type HistoryRow = {
   id: string;

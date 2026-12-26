@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { complianceHref, isUuid, outcomeFilter, pageWindow, sortReviews, toHistoryRow, toReviewItem, totalPages } from "./admin-compliance";
+import { complianceHref, inductionChecks, isUuid, outcomeFilter, pageWindow, sortReviews, splitPhones, toHistoryRow, toReviewItem, totalPages } from "./admin-compliance";
 
 describe("review items", () => {
   it("reads a submitted induction, whichever shape the join comes back in", () => {
@@ -24,6 +24,35 @@ describe("review items", () => {
       toReviewItem({ id: "c", full_name: "C", induction_records: { completion_date: "2026-09-10" } }),
     ];
     expect(sortReviews(items).map((i) => i.id)).toEqual(["c", "a", "b"]);
+  });
+});
+
+describe("checks before someone gets access", () => {
+  const full = { acknowledged: true, emergency: "Alex, 0400 000 000", email: "sam@taylor.dev", mobile: "0412 345 678" };
+  const missing = (item: Partial<typeof full> | Record<string, unknown>) => inductionChecks({ ...full, ...item } as typeof full).filter((c) => !c.ok).map((c) => c.label);
+
+  it("passes someone who sent everything", () => {
+    expect(missing({})).toEqual([]);
+  });
+
+  it("names exactly what's missing", () => {
+    expect(missing({ acknowledged: false, emergency: null })).toEqual(["House guide not accepted", "No emergency details"]);
+    expect(missing({ mobile: null })).toEqual(["No mobile number"]);
+    expect(missing({ email: null })).toEqual(["No email address"]);
+    expect(missing({ email: null, mobile: null })).toEqual(["No email or mobile"]);
+  });
+});
+
+describe("phone numbers in what members write", () => {
+  it("finds them, however they're spaced, and keeps the rest word for word", () => {
+    const text = "Sam (partner), 0412 345 678\nAsthma. GP: (03) 9123 4567 or +61 400 000 111";
+    const parts = splitPhones(text);
+    expect(parts.map((p) => p.text).join("")).toBe(text);
+    expect(parts.flatMap((p) => p.tel ?? [])).toEqual(["0412345678", "0391234567", "+61400000111"]);
+  });
+
+  it("leaves doses, dates and short numbers alone", () => {
+    for (const text of ["Takes 20 mg twice a day", "Born 12 03 1990", "Call 000", "No details"]) expect(splitPhones(text)).toEqual([{ text }]);
   });
 });
 
