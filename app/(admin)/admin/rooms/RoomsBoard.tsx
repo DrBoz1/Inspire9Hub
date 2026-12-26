@@ -1,20 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronRight, DoorOpen } from "lucide-react";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { RoomPhoto } from "@/components/admin/RoomPhoto";
 import { amenityWords, formatPrice, hasStockPhoto, sharedAmenities, sortRooms, type AdminRoom } from "@/lib/admin-rooms";
 import { getPriceDropInfo } from "@/lib/pricing";
 import { isOpen } from "@/lib/spaces";
-import RoomEditDialog from "./RoomEditDialog";
+import { RoomPanel } from "./RoomPanel";
 
 /** Every room as one price list, smallest first. */
 export function RoomsBoard({ rooms }: { rooms: AdminRoom[] }) {
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opener = useRef<Element | null>(null);
   // Said once above the list, so each room only has to say what sets it apart.
   const shared = sharedAmenities(rooms);
-  const editing = rooms.find((r) => r.id === editingId) ?? null;
 
   return (
     <>
@@ -25,9 +25,13 @@ export function RoomsBoard({ rooms }: { rooms: AdminRoom[] }) {
         </header>
         {rooms.length === 0
           ? <AdminEmpty icon={<DoorOpen size={18} />} title="No rooms yet">Rooms added to the floor plan appear here, ready for a photo and a price.</AdminEmpty>
-          : <ul>{sortRooms(rooms).map((room) => <li key={room.id}><RoomRow room={room} shared={shared} onOpen={() => setEditingId(room.id)} /></li>)}</ul>}
+          : <ul>{sortRooms(rooms).map((room) => <li key={room.id}><RoomRow room={room} shared={shared} onOpen={() => { opener.current = document.activeElement; setOpenId(room.id); }} /></li>)}</ul>}
       </section>
-      {editing && <RoomEditDialog key={editing.id} room={editing} onClose={() => setEditingId(null)} />}
+      <RoomPanel
+        room={rooms.find((r) => r.id === openId) ?? null}
+        onClose={() => setOpenId(null)}
+        returnTo={() => { if (opener.current instanceof HTMLElement) opener.current.focus(); }}
+      />
     </>
   );
 }

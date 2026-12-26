@@ -641,14 +641,14 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 .admin-booking-buttons .hub-button:disabled:has(.hub-spin) { opacity: .85; }
 .admin-booking-foot > .hub-field { margin-top: 14px; }
 .admin-booking-byhand { justify-content: center; width: 100%; min-height: 44px; margin: 6px 0 -10px; font-size: 13.5px; }
-.admin-refund-choice { display: grid; gap: 8px; margin-top: 12px; }
-.admin-refund-choice label { display: flex; gap: 12px; padding: 13px 14px; border: 1px solid var(--hub-line); border-radius: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
-.admin-refund-choice label:hover { border-color: color-mix(in srgb, var(--hub-ink) 25%, var(--hub-line)); }
-.admin-refund-choice label[data-on] { border-color: var(--hub-ink); background: color-mix(in srgb, var(--hub-soft) 60%, transparent); }
-.admin-refund-choice label:has(:focus-visible) { outline: 2px solid var(--hub-red); outline-offset: 2px; }
-.admin-refund-choice input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; outline: none; accent-color: #e31e24; }
-.admin-refund-choice strong { display: block; font-weight: 500; }
-.admin-refund-choice small { display: block; margin-top: 1px; color: var(--hub-muted); font-size: 13px; line-height: 1.5; }
+.admin-choices { display: grid; gap: 8px; margin-top: 12px; }
+.admin-choices label { display: flex; gap: 12px; padding: 13px 14px; border: 1px solid var(--hub-line); border-radius: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+.admin-choices label:hover { border-color: color-mix(in srgb, var(--hub-ink) 25%, var(--hub-line)); }
+.admin-choices label[data-on] { border-color: var(--hub-ink); background: color-mix(in srgb, var(--hub-soft) 60%, transparent); }
+.admin-choices label:has(:focus-visible) { outline: 2px solid var(--hub-red); outline-offset: 2px; }
+.admin-choices input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; outline: none; accent-color: #e31e24; }
+.admin-choices strong { display: block; font-weight: 500; }
+.admin-choices small { display: block; margin-top: 1px; color: var(--hub-muted); font-size: 13px; line-height: 1.5; }
 
 @container schedule (max-width: 860px) {
   .admin-booking-row { grid-template-columns: 154px minmax(0, 1fr) minmax(0, .9fr) 128px 56px auto; gap: 10px; }
@@ -757,40 +757,57 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
   .admin-room > svg { display: none; }
 }
 
-/* Room edit dialog: header and footer stay put, the form scrolls between them. */
+/* One room, opened */
+.admin-room-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.admin-room-panel-body { flex: 1; min-height: 0; padding-bottom: 24px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--hub-line) transparent; }
+.admin-room-hero { position: relative; display: flex; align-items: flex-end; gap: 8px; height: 230px; padding: 14px 26px; overflow: hidden; background: var(--hub-soft); }
+.admin-room-hero[data-dragging] { outline: 3px solid var(--hub-red); outline-offset: -3px; }
+.admin-room-hero button { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 10px; background: #fff; color: #1f1d1d; font-size: 13px; font-weight: 500; cursor: pointer; }
+.admin-room-hero button:hover { background: #f3f0ee; }
+.admin-room-sheet > [data-slot="sheet-close"] { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #fff; color: #1f1d1d; opacity: 1; }
+.admin-room-panel header { padding: 22px 26px 4px; }
+.admin-room-panel [data-slot="sheet-title"] { color: var(--hub-ink); font-size: 26px; font-weight: 500; letter-spacing: -.035em; line-height: 1.2; }
+.admin-room-panel [data-slot="sheet-description"] { margin-top: 5px; color: var(--hub-muted); font-size: 14px; line-height: 1.55; }
+.admin-room-panel :is(section, fieldset) { min-width: 0; margin: 18px 26px 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--hub-line); }
+.admin-room-panel :is(section > label, legend) { font-size: 14px; font-weight: 500; }
+.admin-room-panel legend { float: left; width: 100%; margin-bottom: 8px; }
+.admin-room-panel section > p { margin-top: 8px; color: var(--hub-muted); font-size: 13px; line-height: 1.5; }
+.admin-room-panel section > p:empty { display: none; }
+.admin-room-panel p[data-problem] { color: var(--alarm); }
+.admin-room-rate { display: flex; align-items: center; gap: 5px; width: 170px; height: 54px; margin-top: 9px; padding: 0 16px; border: 1px solid var(--hub-line); border-radius: 12px; background: var(--hub-well, var(--hub-paper)); font-size: 24px; letter-spacing: -.02em; }
+.admin-room-rate:focus-within { border-color: var(--hub-ink); box-shadow: 0 0 0 1px var(--hub-ink); }
+.admin-room-rate[data-invalid] { border-color: var(--hub-red); box-shadow: 0 0 0 1px var(--hub-red); }
+.admin-room-rate span { color: var(--hub-muted); }
+.admin-room-rate input { flex: 1; min-width: 0; background: none; font-weight: 500; font-variant-numeric: tabular-nums; caret-color: var(--hub-red); }
+/* The box shows the focus, so the input inside it doesn't. */
+.hub-dialog .admin-room-rate input:focus-visible { outline: none; }
+.admin-room-has { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+.admin-room-has label { display: flex; align-items: center; gap: 11px; min-height: 40px; font-size: 14px; cursor: pointer; }
+.admin-room-has label:not(:has(:checked)) { color: var(--hub-muted); }
+.admin-room-has label:has(:focus-visible) { border-radius: 8px; outline: 2px solid var(--hub-red); outline-offset: 1px; }
+.admin-room-has input { flex-shrink: 0; width: 18px; height: 18px; outline: none; accent-color: #e31e24; }
+.admin-room-taking .admin-switch-row { padding: 0; border: 0; background: none; }
+.admin-room-taking .admin-switch-label { font-size: 14px; }
+.admin-room-taking .admin-switch-row p { margin-top: 2px; font-size: 13px; line-height: 1.5; }
+@media (max-width: 767px) {
+  .admin-room-hero { height: 190px; padding-inline: 18px; }
+  .admin-room-panel header { padding-inline: 18px; }
+  .admin-room-panel :is(section, fieldset) { margin-inline: 18px; }
+  .admin-room-sheet .admin-booking-foot { padding-inline: 18px; }
+}
+
+/* The admin area's edit dialogs: header and footer stay put, the form scrolls between them. */
 .admin-room-dialog { display: flex !important; flex-direction: column; gap: 0; width: calc(100% - 32px); max-width: 620px !important; max-height: min(92dvh, 860px); padding: 0; overflow: hidden; border-radius: 18px; }
 .admin-room-dialog > [data-slot="dialog-close"] { top: 16px; right: 16px; color: var(--hub-muted); }
 .admin-room-dialog-head { gap: 6px; padding: 24px 26px 16px; border-bottom: 1px solid var(--hub-line); text-align: left; }
 .admin-room-dialog [data-slot="dialog-title"] { font-size: 22px; font-weight: 500; letter-spacing: -.04em; }
 .admin-room-dialog [data-slot="dialog-description"] { color: var(--hub-muted); font-size: 11px; line-height: 1.7; }
 .admin-room-form { display: grid; flex: 1; gap: 24px; min-height: 0; padding: 20px 26px 24px; overflow-y: auto; overscroll-behavior: contain; }
-.admin-room-form > section, .admin-amenity-picker { display: grid; gap: 10px; min-width: 0; }
+.admin-room-form > section { display: grid; gap: 10px; min-width: 0; }
 .admin-form-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 500; }
 .admin-form-label small { color: var(--hub-muted); font-size: 10px; font-weight: 400; }
 .admin-form-hint { color: var(--hub-muted); font-size: 11px; line-height: 1.6; }
 .admin-form-hint del { color: var(--hub-muted); }
-.admin-link-button { color: var(--hub-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.admin-photo-drop { position: relative; display: grid; place-items: end start; width: 100%; aspect-ratio: 16 / 9; padding: 12px; overflow: hidden; border: 1px solid var(--hub-line); border-radius: 12px; background-color: var(--hub-soft); background-position: center; background-size: cover; cursor: pointer; }
-.admin-photo-drop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #151212a6, transparent 55%); transition: background .2s; }
-.admin-photo-drop:hover::after, .admin-photo-drop[data-dragging]::after { background: #15121280; }
-.admin-photo-drop[data-dragging] { outline: 2px dashed #e31e24; outline-offset: 3px; }
-.admin-photo-drop > span { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 8px; background: #ffffffeb; color: #1f1d1d; font-size: 11px; font-weight: 500; }
-.admin-price-input { display: flex; align-items: center; gap: 8px; max-width: 300px; height: 48px; padding: 0 14px; border: 1px solid var(--hub-line); border-radius: 10px; background: var(--hub-well, var(--hub-paper)); transition: border-color .18s, box-shadow .18s; }
-.admin-price-input:focus-within { border-color: color-mix(in srgb, var(--hub-red) 45%, var(--hub-line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hub-red) 11%, transparent); }
-.admin-price-input[data-invalid] { border-color: var(--hub-red); }
-.admin-price-input > span { color: var(--hub-muted); font-size: 16px; }
-.admin-price-input input { flex: 1; min-width: 0; height: 100%; background: transparent; color: var(--hub-ink); font-size: 18px; font-weight: 500; letter-spacing: -.02em; outline: none; font-variant-numeric: tabular-nums; }
-.admin-price-input small { color: var(--hub-muted); font-size: 10px; white-space: nowrap; }
-.admin-amenity-picker { margin: 0; padding: 0; border: 0; }
-.admin-amenity-picker > legend { width: 100%; margin-bottom: 10px; }
-.admin-amenity-picker > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.admin-amenity-picker label { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid var(--hub-line); border-radius: 9px; background: var(--hub-paper); color: var(--hub-muted); font-size: 11px; cursor: pointer; transition: border-color .18s, background .18s, color .18s; }
-.admin-amenity-picker label:hover { border-color: color-mix(in srgb, var(--hub-ink) 20%, var(--hub-line)); }
-.admin-amenity-picker label[data-on] { border-color: color-mix(in srgb, var(--hub-red) 45%, var(--hub-line)); background: color-mix(in srgb, var(--hub-red) 5%, var(--hub-paper)); color: var(--hub-ink); }
-.admin-amenity-picker input { position: absolute; opacity: 0; pointer-events: none; }
-.admin-amenity-picker label:has(input:focus-visible) { outline: 2px solid var(--hub-red); outline-offset: 2px; }
-.admin-amenity-check { display: grid; place-items: center; flex-shrink: 0; width: 16px; height: 16px; border: 1.5px solid color-mix(in srgb, var(--hub-ink) 30%, transparent); border-radius: 4px; color: #fff; }
-.admin-amenity-picker label[data-on] .admin-amenity-check { border-color: #e31e24; background: #e31e24; }
 .admin-room-dialog-foot { display: flex; align-items: center; gap: 10px; padding: 14px 26px; border-top: 1px solid var(--hub-line); background: var(--hub-bg); }
 .admin-room-dialog-foot > .admin-form-hint { margin-right: auto; }
 .admin-room-dialog-foot .hub-button { justify-content: center; gap: 8px; min-height: 40px; }
@@ -801,7 +818,6 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
   .admin-room-dialog-foot > .admin-form-hint { width: 100%; }
   .admin-room-dialog-foot .hub-button { flex: 1; }
 }
-@media (max-width: 360px) { .admin-amenity-picker > div { grid-template-columns: minmax(0, 1fr); } }
 
 /* Announcements */
 .admin-typed { --type: #5f5856; }

@@ -118,12 +118,6 @@ export function parsePrice(raw: unknown): { value: number } | { error: string } 
 export const normalPrice = (room: Pick<AdminRoom, "price_per_hour" | "regular_price_per_hour">) =>
   getPriceDropInfo(room.price_per_hour, room.regular_price_per_hour)?.regularPrice ?? room.price_per_hour;
 
-/** What members will see once this price is saved. */
-export function pricePreview(price: number, room: Pick<AdminRoom, "price_per_hour" | "regular_price_per_hour">, setAsRegular: boolean) {
-  const regular = setAsRegular ? price : room.regular_price_per_hour ?? room.price_per_hour;
-  return { regular, drop: getPriceDropInfo(price, regular) };
-}
-
 export const formatPrice = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
 export const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };

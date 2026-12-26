@@ -155,7 +155,7 @@ function Booking({ row, now, onClose }: { row: ScheduleRow; now: Date; onClose: 
             <>
               <h3 ref={question} tabIndex={-1}>{allowed.cancelAndRefund ? `What happens to ${name}’s ${dollars(amount)}?` : "Cancel this booking?"}</h3>
               {allowed.cancelAndRefund ? (
-                <div className="admin-refund-choice" role="radiogroup" aria-label="Refund">
+                <div className="admin-choices" role="radiogroup" aria-label="Refund">
                   <Choice checked={refund === "full"} onPick={() => setRefund("full")} disabled={busy} title={`Refund all ${dollars(amount)}`}>
                     {canRefundOnline ? "For when the hub is the one cancelling." : "For when the hub is the one cancelling. You’ll need to send it from the Stripe Dashboard."}
                   </Choice>
