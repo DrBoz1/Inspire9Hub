@@ -6,14 +6,16 @@ import { BookingList } from "./BookingList";
 import { BookingPanel } from "./BookingPanel";
 import { BookingSearch } from "./BookingSearch";
 import { DayView } from "./DayView";
+import { RefundsOwed } from "./RefundsOwed";
 
 export function ScheduleView({ data }: { data: ScheduleData }) {
   const now = new Date(data.now);
   const today = hubDateKey(now);
   return (
-    <BookingPanel rows={(data.day ?? data.list)?.rows ?? []} now={data.now}>
+    <BookingPanel rows={[...((data.day ?? data.list)?.rows ?? []), ...data.owed]} now={data.now}>
       <div className="hub-page admin-schedule-page">
         <AdminPageHeader title="Booking schedule" description={todayLine(data.today, now)} />
+        <RefundsOwed rows={data.owed} />
         <div className="admin-schedule-bar">
           <AdminSegmented
             label="Schedule views"

@@ -312,4 +312,4 @@ export type ScheduleList = {
 };
 
 /** One day or the full list, never both. */
-export type ScheduleData = { now: string; today: BriefBooking[]; day: ScheduleDay | null; list: ScheduleList | null };
+export type ScheduleData = { now: string; today: BriefBooking[]; /** Cancelled bookings whose refund Stripe couldn’t send. */ owed: ScheduleRow[]; day: ScheduleDay | null; list: ScheduleList | null };

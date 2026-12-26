@@ -22,6 +22,7 @@ import {
   type ScheduleDay,
   type ScheduleFilter,
   type ScheduleList,
+  type ScheduleRow,
 } from "@/lib/admin-bookings";
 
 type Chain = Record<FilterCondition["op"], (column: string, value: string) => Chain>;
@@ -39,12 +40,26 @@ export async function loadSchedule(params: Params, now = new Date()): Promise<Sc
   const supabase = createAdminClient();
   const today = hubDateKey(now);
   const listed = isListView(params);
-  const [todays, day, list] = await Promise.all([
+  const [todays, owed, day, list] = await Promise.all([
     loadBrief(supabase, today, today),
+    loadOwed(supabase),
     listed ? null : loadDay(supabase, scheduleDay(params.day, today), today),
     listed ? loadList(supabase, params, now) : null,
   ]);
-  return { now: now.toISOString(), today: todays, day, list };
+  return { now: now.toISOString(), today: todays, owed, day, list };
+}
+
+/** Refunds that failed, longest owed first. More than a handful means Stripe itself is the problem, so the page stops at five. */
+async function loadOwed(supabase: Db): Promise<ScheduleRow[]> {
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(`${COLUMNS}, owed:payments!inner(id)`)
+    .eq("booking_status", "cancelled")
+    .eq("owed.payment_status", "refund_failed")
+    .order("start_date_time")
+    .limit(5);
+  if (error) throw new Error(`[schedule] refunds owed: ${error.message}`);
+  return ((data ?? []) as unknown as RawScheduleBooking[]).map(toScheduleRow);
 }
 
 /** When a run of days starts and ends, as the database stores it. */

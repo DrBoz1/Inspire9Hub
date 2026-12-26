@@ -503,6 +503,16 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 /* Rows fold by the room they have, not the window: the menu takes 240px of a tablet. */
 .admin-schedule-page { container: schedule / inline-size; }
 :is(.admin-schedule-page, .admin-booking-sheet) { --warn: color-mix(in srgb, var(--hub-amber) 90%, var(--hub-ink)); --alarm: color-mix(in srgb, var(--hub-red) 85%, var(--hub-ink)); }
+/* A refund that didn't go through */
+.admin-owed { display: grid; gap: 8px; margin-bottom: 20px; }
+.admin-owed button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 20px; border-radius: 15px; background: color-mix(in srgb, var(--hub-red) 8%, var(--hub-paper)); text-align: left; cursor: pointer; transition: background .18s; }
+.admin-owed button:hover { background: color-mix(in srgb, var(--hub-red) 13%, var(--hub-paper)); }
+.admin-owed svg { flex-shrink: 0; color: var(--alarm); }
+.admin-owed button > span { flex: 1; min-width: 0; }
+.admin-owed strong { display: block; font-size: 14px; font-weight: 500; }
+.admin-owed small { display: block; margin-top: 1px; color: var(--hub-muted); font-size: 13px; line-height: 1.5; }
+.admin-owed b { display: inline-flex; align-items: center; gap: 8px; color: var(--alarm); font-size: 13px; font-weight: 500; white-space: nowrap; }
+
 .admin-schedule-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .admin-schedule-bar .admin-find { background: var(--hub-paper); box-shadow: inset 0 0 0 1px var(--hub-line); }
 .admin-schedule-bar .admin-find:focus-within { box-shadow: 0 0 0 2px var(--hub-red); }
@@ -656,6 +666,8 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
   .admin-week li small { margin: 0; font-size: 11.5px; }
 }
 @media (max-width: 767px) {
+  .admin-owed button { flex-wrap: wrap; gap: 10px 12px; padding: 14px 16px; }
+  .admin-owed b { width: 100%; padding-left: 32px; }
   .admin-schedule-bar > .admin-segmented { display: flex; width: 100%; }
   .admin-schedule-bar > .admin-segmented > a { flex: 1; justify-content: center; }
   .admin-week { padding: 14px 10px 10px; }
