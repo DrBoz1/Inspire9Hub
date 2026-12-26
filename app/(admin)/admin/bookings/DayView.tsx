@@ -1,8 +1,9 @@
-import { CalendarSearch, DoorOpen } from "lucide-react";
+import { CalendarSearch, DoorOpen, MoonStar } from "lucide-react";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { RoomLines, RoomLinesKey } from "@/components/admin/RoomLines";
 import { dayName, daySummary, dayTimeline, longDay, type ScheduleDay } from "@/lib/admin-bookings";
 import { initialsOf } from "@/lib/member-forms";
+import { isClosed } from "@/features/booking-map/booking/time";
 import { BookingRow } from "./BookingRow";
 import { DayBooking } from "./DayBooking";
 import { DayLook } from "./DayLook";
@@ -18,6 +19,8 @@ export function DayView({ data, today, now }: { data: ScheduleDay; today: string
   const line = dayTimeline(data.rooms, rooms, day, now);
   const name = dayName(day, today);
   const long = longDay(day, today);
+  // Empty rooms on a day nobody can book would read as rooms going spare.
+  const closed = live.length === 0 && isClosed(day) && <AdminEmpty icon={<MoonStar size={18} />} title="The hub is closed">Rooms and desks can’t be booked for this day.</AdminEmpty>;
 
   return (
     <>
@@ -27,21 +30,21 @@ export function DayView({ data, today, now }: { data: ScheduleDay; today: string
         summary={daySummary(rows, day)}
         choose={rows.length > 0}
         rooms={
-          line.rooms.length ? (
+          closed || (line.rooms.length ? (
             <>
               <RoomLines line={line} rooms={line.rooms} booking={(b, room) => <DayBooking key={b.id} booking={b} room={room.name} />} />
               <RoomLinesKey rooms={line.rooms} />
             </>
           ) : (
             <AdminEmpty icon={<DoorOpen size={18} />} title="No bookable spaces yet">Add rooms in Space management and they’ll appear here.</AdminEmpty>
-          )
+          ))
         }
         list={
-          rooms.length ? (
+          closed || (rooms.length ? (
             <ul>{rooms.map((r) => <BookingRow key={r.id} row={r} now={now} />)}</ul>
           ) : (
             <AdminEmpty icon={<CalendarSearch size={18} />} title="No rooms booked">{day < today ? "Nobody booked a room that day." : "Bookings appear here as members make them."}</AdminEmpty>
-          )
+          ))
         }
       >
         {passes.length > 0 && (

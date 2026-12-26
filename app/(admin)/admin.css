@@ -531,7 +531,7 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 .admin-week ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .admin-week li > * { --day: transparent; --text: var(--lead-text); --name: var(--text); --number: var(--lead-ink); --track: var(--lead-track); --fill: var(--lead-later); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 10px; height: 100%; padding: 12px 14px; border-radius: 13px; background: var(--day); color: var(--text); transition: background .15s; }
 .admin-week li > a:hover { --day: var(--lead-track); }
-.admin-week li > div { --number: var(--lead-muted); }
+.admin-week li[data-closed] > a { --number: var(--lead-muted); }
 .admin-week li[data-when="past"] > * { --fill: var(--lead-past); }
 .admin-week li[data-when="today"] > * { --fill: var(--lead-now); --name: var(--lead-now); }
 .dark .admin-week li[data-when="today"] > * { --name: #c4161c; }
@@ -540,7 +540,7 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 .admin-week-name b { display: block; margin-top: 2px; color: var(--number); font-size: 28px; font-weight: 500; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .admin-week li > * > i { position: relative; display: block; justify-self: end; width: 14px; height: 34px; overflow: hidden; border-radius: 5px; background: var(--track); }
 .admin-week li > * > i > i { position: absolute; inset: auto 0 0; border-radius: 4px; background: var(--fill); }
-.admin-week li > div > i { visibility: hidden; }
+.admin-week li[data-closed] > a > i { visibility: hidden; }
 .admin-week li small { justify-self: end; margin-top: 5px; font-size: 12px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 /* The day on show is the card turned inside out. The moment another is clicked, that one is. */
 .admin-week:not(:has(li > [data-pending])) li > a[aria-current], .admin-week li > a[data-pending] { --day: var(--lead-ink); --text: color-mix(in srgb, var(--lead) 78%, var(--lead-ink)); --name: var(--text); --number: var(--lead); --track: color-mix(in srgb, var(--lead) 13%, transparent); --fill: var(--lead); }

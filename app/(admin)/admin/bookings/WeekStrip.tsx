@@ -27,8 +27,8 @@ export function WeekStrip({ week, day, today }: { week: WeekDay[]; day: string; 
             </>
           );
           return (
-            <li key={d.key} data-when={d.when}>
-              {d.closed ? <div>{face}</div> : <Link href={dayHref(d.key, today)} scroll={false} aria-current={d.key === day ? "date" : undefined}>{face}</Link>}
+            <li key={d.key} data-when={d.when} data-closed={d.closed || undefined}>
+              <Link href={dayHref(d.key, today)} scroll={false} aria-current={d.key === day ? "date" : undefined}>{face}</Link>
             </li>
           );
         })}

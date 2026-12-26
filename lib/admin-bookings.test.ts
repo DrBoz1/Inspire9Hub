@@ -199,9 +199,10 @@ describe("by day", () => {
 
   it("sums up today and any other day", () => {
     expect(todayLine([], NOW)).toBe("No rooms are booked today.");
+    expect(todayLine([], new Date("2026-09-20T02:00:00Z"))).toBe("The hub is closed today.");
     expect(todayLine([brief(), brief({ start: "2026-09-15T04:00:00Z", end: "2026-09-15T05:00:00Z" }), brief({ desk: true })], NOW)).toBe("2 room bookings today, 1 in use right now. Next is Dream Room at 4:00 pm.");
     expect(daySummary([row(), row({ desk: true, payment: { state: "paid", amount: 12.5, refunded: null, canRefundOnline: true } }), row({ status: "cancelled" })], "2026-09-16")).toBe("1 room booking, 1 day pass, $36.50 paid");
-    expect([daySummary([], "2026-09-16"), daySummary([], "2026-09-20")]).toEqual(["Nothing booked. Every room is free.", "The hub is closed."]);
+    expect([daySummary([], "2026-09-16"), daySummary([], "2026-09-20")]).toEqual(["Nothing booked. Every room is free.", "No bookings."]);
   });
 
   it("lays out every room, booked or not, in the order given", () => {

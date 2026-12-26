@@ -262,7 +262,7 @@ export function weekDays(day: string, bookings: BriefBooking[], today: string): 
 /** The line under the page title: what today looks like, whichever day is open. */
 export function todayLine(today: BriefBooking[], now: Date) {
   const rooms = today.filter((b) => !b.desk && b.status !== "cancelled").sort((a, b) => a.start.localeCompare(b.start));
-  if (!rooms.length) return "No rooms are booked today.";
+  if (!rooms.length) return isClosed(hubDateKey(now)) ? "The hub is closed today." : "No rooms are booked today.";
   const inUse = rooms.filter((b) => b.status === "confirmed" && bookingPhase(b, now) === "in_use").length;
   const next = rooms.find((b) => new Date(b.start) > now);
   return `${plural(rooms.length, "room booking")} today, ${inUse || "none"} in use right now.${next ? ` Next is ${next.room} at ${formatClock(new Date(next.start))}.` : ""}`;
@@ -270,7 +270,7 @@ export function todayLine(today: BriefBooking[], now: Date) {
 
 export function daySummary(rows: ScheduleRow[], day: string) {
   const live = rows.filter((r) => r.status !== "cancelled");
-  if (!live.length) return isClosed(day) ? "The hub is closed." : "Nothing booked. Every room is free.";
+  if (!live.length) return isClosed(day) ? "No bookings." : "Nothing booked. Every room is free.";
   const passes = live.filter((r) => r.desk).length;
   const paid = live.reduce((sum, r) => sum + (r.payment.state === "paid" ? r.payment.amount ?? 0 : 0), 0);
   return [live.length > passes && plural(live.length - passes, "room booking"), passes && plural(passes, "day pass", "day passes"), paid && `${dollars(Math.round(paid * 100) / 100)} paid`].filter(Boolean).join(", ");
