@@ -1,21 +1,22 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CalendarCheck2, CalendarDays, CalendarRange, CheckCircle2, ClipboardCheck, CreditCard, DoorOpen, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarCheck2, CheckCircle2, DoorOpen } from "lucide-react";
 import { formatCentsAmount } from "@/lib/admin-plans";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AdminStat, AdminStats } from "@/components/admin/AdminStat";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { formatTime } from "@/features/booking-map/booking/time";
 import { initialsOf } from "@/lib/member-forms";
 import {
   TIMELINE_TICKS,
   bookingPhase,
-  dashboardSummary,
   dateTile,
   formatBooked,
+  formatClock,
   formatLongDay,
   formatRange,
   greetingFor,
+  hourlyLoad,
   hubDateKey,
+  nextBooking,
   oldestWaitingHint,
   roomTimelines,
   startsIn,
@@ -31,15 +32,13 @@ type Props = DashboardData & { adminName: string | null };
 export function AdminDashboardView({ adminName, ...data }: Props) {
   const now = new Date(data.now);
   const todayKey = hubDateKey(now);
-  const overview = todayOverview(data.today, now);
   const firstName = adminName?.trim().split(" ")[0];
 
   return (
     <div className="hub-page admin-dashboard">
       <AdminPageHeader
-        eyebrow={`Admin portal · ${formatLongDay(now)}`}
         title={firstName ? `${greetingFor(now)}, ${firstName}` : greetingFor(now)}
-        description={dashboardSummary(data.pendingCount, overview.total, overview.roomsInUse)}
+        description={formatLongDay(now)}
         actions={
           data.pendingCount > 0 ? (
             <>
@@ -55,15 +54,17 @@ export function AdminDashboardView({ adminName, ...data }: Props) {
         }
       />
 
-      <AdminStats label="Today at a glance">
-        <AdminStat label="Inductions to review" value={data.pendingCount} tone={data.pendingCount ? "amber" : "neutral"} icon={<ClipboardCheck size={16} />} href="/admin/approvals" hint={oldestWaitingHint(data.pending, todayKey)} />
-        <AdminStat label="Bookings today" value={overview.total} tone="red" icon={<CalendarDays size={16} />} href="/admin/bookings" hint={overview.total ? `${overview.inUse} in use · ${overview.toCome} to come` : "Nothing booked"} />
-        <AdminStat label="Active members" value={data.activeMembers} tone="green" icon={<Users size={16} />} href="/admin/members" hint={`Of ${data.totalMembers} member account${data.totalMembers === 1 ? "" : "s"}`} />
-        <AdminStat label="Next 7 days" value={data.nextWeekCount} icon={<CalendarRange size={16} />} href="/admin/bookings" hint="Confirmed bookings ahead" />
-        {data.membership && (
-          <AdminStat label="Membership revenue" value={formatCentsAmount(data.membership.mrrCents)} tone="green" icon={<CreditCard size={16} />} href="/admin/memberships" hint={`A month, from ${data.membership.members} member${data.membership.members === 1 ? "" : "s"} on a plan`} />
-        )}
-      </AdminStats>
+      <section className="admin-glance" aria-label="Today at a glance">
+        <TodayCard data={data} now={now} />
+        <div className="admin-glance-side">
+          <InductionsCard data={data} todayKey={todayKey} />
+          <div className="hub-surface admin-figures">
+            <Figure label="Next 7 days" value={data.nextWeekCount} hint={data.nextWeekCount === 1 ? "Booking" : "Bookings"} href="/admin/bookings" />
+            <Figure label="Members" value={data.activeMembers} hint={`Active, of ${data.totalMembers}`} href="/admin/members" />
+            {data.membership && <Figure label="Revenue a month" value={formatCentsAmount(data.membership.mrrCents)} hint={`${data.membership.members} on a plan`} href="/admin/memberships" muted={data.membership.mrrCents === 0} />}
+          </div>
+        </div>
+      </section>
 
       <div className="admin-dash-grid">
         <div className="admin-dash-col">
@@ -76,6 +77,71 @@ export function AdminDashboardView({ adminName, ...data }: Props) {
         </div>
       </div>
     </div>
+  );
+}
+
+function freeRooms(count: number) {
+  if (count === 0) return "No bookable rooms yet";
+  return count === 1 ? "The room is free" : `All ${count} rooms are free`;
+}
+
+/** Today's bookings, what's next, and how full each hour is. */
+function TodayCard({ data, now }: { data: DashboardData; now: Date }) {
+  const overview = todayOverview(data.today, now);
+  const next = nextBooking(data.today, data.upcoming, now);
+  const tile = next && dateTile(next.booking.start);
+  const total = data.rooms.length;
+  return (
+    <div className="admin-today">
+      <div className="admin-today-head">
+        <Link href="/admin/bookings" className="admin-today-count">
+          <strong>{overview.total}</strong>
+          <span><b>booking{overview.total === 1 ? "" : "s"} today</b>{overview.total ? `${overview.inUse} in use now, ${overview.toCome} to come` : freeRooms(total)}</span>
+        </Link>
+        {next && tile && (
+          <p className="admin-today-next">
+            <span>Next up{next.isToday && `, ${startsIn(next.booking.start, now).toLowerCase()}`}</span>
+            <b>{next.booking.room}, {next.isToday ? formatClock(new Date(next.booking.start)) : `${tile.weekday} ${tile.day} ${tile.month}`}</b>
+            <span>{next.booking.member}</span>
+          </p>
+        )}
+      </div>
+      {total > 0 && (
+        <div className="admin-hours">
+          <p id="hours-title">Rooms booked each hour, out of {total}</p>
+          <ol aria-labelledby="hours-title">
+            {hourlyLoad(data.rooms, data.today, now).map((h) => (
+              <li key={h.from} data-when={h.when}>
+                <span className="admin-hours-tip">{formatTime(h.from)} to {formatTime(h.from + 60)}: {h.rooms ? `${h.rooms} of ${total} booked` : "none booked"}</span>
+                <i aria-hidden><i style={{ height: `${(h.rooms / total) * 100}%` }} /></i>
+                <small aria-hidden>{h.when === "now" ? "Now" : formatTime(h.from)}</small>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InductionsCard({ data, todayKey }: { data: DashboardData; todayKey: string }) {
+  const count = data.pendingCount;
+  return (
+    <Link href="/admin/approvals" className="hub-surface admin-inductions" data-waiting={count > 0 || undefined}>
+      <strong>{count}</strong>
+      <span className="admin-inductions-copy"><b>{count ? `Induction${count === 1 ? "" : "s"} to review` : "No inductions waiting"}</b>{oldestWaitingHint(data.pending, todayKey)}</span>
+      {data.pending.length > 0 && <span className="admin-faces" aria-hidden>{data.pending.slice(0, 4).map((m) => <i key={m.id}>{initialsOf(m.name)}</i>)}</span>}
+    </Link>
+  );
+}
+
+function Figure({ label, value, hint, href, muted = value === 0 }: { label: string; value: number | string; hint: string; href: string; muted?: boolean }) {
+  return (
+    <Link href={href} className="admin-figure" data-muted={muted || undefined}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <small>{hint}</small>
+    </Link>
   );
 }
 

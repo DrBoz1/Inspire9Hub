@@ -101,6 +101,60 @@ a.admin-stat:hover { border-color: color-mix(in srgb, var(--hub-ink) 16%, var(--
 
 /* Dashboard */
 .admin-dashboard .hub-status-badge { text-transform: none; }
+.admin-dashboard .admin-page-heading { gap: 18px 24px; margin-bottom: 24px; }
+.admin-dashboard .admin-page-heading h1 { margin-top: 0; font-size: 34px; letter-spacing: -.04em; line-height: 1.2; text-wrap: balance; }
+.admin-dashboard .admin-page-lede { margin-top: 6px; font-size: 14px; line-height: 1.5; }
+.admin-dashboard .admin-page-actions .hub-button { min-height: 44px; gap: 10px; padding: 0 18px; border-radius: 10px; font-size: 13px; }
+
+/* Today at a glance: the day on a dark card, everything else beside it, on the same columns as the panels below. */
+.admin-glance { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }
+.admin-glance-side { display: grid; grid-template-rows: 1fr auto; gap: 20px; min-width: 0; }
+.admin-today { display: flex; flex-direction: column; gap: 20px; min-width: 0; padding: 24px 26px 18px; border-radius: 17px; background: #2a2424; color: #d3c8c6; font-size: 13px; line-height: 1.5; }
+.admin-today-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.admin-today-count { display: flex; align-items: center; gap: 16px; border-radius: 8px; }
+.admin-today-count strong { color: #fff; font-size: 60px; font-weight: 500; letter-spacing: -.04em; line-height: .95; font-variant-numeric: tabular-nums; }
+.admin-today b { display: block; color: #fff; font-size: 16px; font-weight: 500; line-height: 1.45; }
+.admin-today-next { text-align: right; }
+.admin-today-next span { display: block; }
+.hub-shell .admin-today a:focus-visible { outline-color: #fff; }
+.admin-hours { display: flex; flex: 1; flex-direction: column; gap: 10px; font-size: 12px; }
+.admin-hours ol { display: grid; flex: 1; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; }
+.admin-hours li { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.admin-hours li > i { position: relative; display: block; flex: 1; min-height: 72px; overflow: hidden; border-radius: 6px; background: #ffffff14; transition: background .15s; }
+.admin-hours li:hover > i { background: #ffffff26; }
+.admin-hours li > i > i { position: absolute; inset: auto 0 0; border-radius: 4px; background: #f3e9e7; }
+.admin-hours li[data-when="past"] > i > i { background: #857876; }
+.admin-hours li[data-when="now"] > i > i { background: #ff4a50; }
+.admin-hours small { font-size: 12px; text-align: center; white-space: nowrap; }
+.admin-hours li[data-when="now"] small { color: #fff; font-weight: 500; }
+/* Shown on hover; always there for screen readers. */
+.admin-hours-tip { position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 2; padding: 6px 10px; border-radius: 8px; background: #fff; color: #1f1d1d; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateX(-50%); transition: opacity .12s; }
+.admin-hours li:nth-child(-n+3) .admin-hours-tip { left: 0; transform: none; }
+.admin-hours li:nth-last-child(-n+3) .admin-hours-tip { right: 0; left: auto; transform: none; }
+.admin-hours li:hover .admin-hours-tip { opacity: 1; }
+
+.admin-inductions { display: flex; align-items: center; gap: 16px; padding: 20px 22px; transition: border-color .18s; }
+a.admin-inductions:hover { border-color: color-mix(in srgb, var(--hub-ink) 25%, var(--hub-line)); }
+.admin-inductions > strong { color: var(--hub-muted); font-size: 44px; font-weight: 500; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.admin-inductions[data-waiting] { border-color: color-mix(in srgb, var(--hub-red) 28%, var(--hub-line)); background: color-mix(in srgb, var(--hub-red) 6%, var(--hub-paper)); }
+.admin-inductions[data-waiting] > strong { color: var(--hub-red); }
+.admin-inductions-copy { flex: 1; min-width: 0; color: var(--hub-muted); font-size: 13px; line-height: 1.5; }
+.admin-inductions-copy b { display: block; color: var(--hub-ink); font-size: 15px; font-weight: 500; }
+.admin-faces { display: flex; }
+.admin-faces i { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--hub-paper); border-radius: 50%; background: #fbe3e4; color: #b4161c; font-size: 11.5px; font-style: normal; font-weight: 500; }
+.dark .admin-faces i { background: #4a2a2c; color: #ffb3b5; }
+.admin-faces i + i { margin-left: -8px; }
+
+.admin-figures { display: grid; grid-auto-flow: column; overflow: clip; }
+.admin-figure { display: flex; flex-direction: column; min-width: 0; padding: 18px 16px 18px 20px; font-size: 13px; line-height: 1.5; transition: background .18s; }
+.admin-figure + .admin-figure { border-left: 1px solid var(--hub-line); }
+a.admin-figure:hover { background: color-mix(in srgb, var(--hub-soft) 60%, transparent); }
+/* The panel clips its corners, so the focus ring has to sit inside. */
+.hub-shell a.admin-figure:focus-visible { outline-offset: -3px; }
+.admin-figure strong { margin: 12px 0 8px; font-size: 26px; font-weight: 500; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.admin-figure[data-muted] strong { color: var(--hub-muted); }
+.admin-figure small { color: var(--hub-muted); font-size: 12.5px; }
+
 .admin-dash-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .admin-dash-col { display: grid; gap: 20px; min-width: 0; }
 .admin-panel { container-type: inline-size; }
@@ -170,6 +224,8 @@ a.admin-stat:hover { border-color: color-mix(in srgb, var(--hub-ink) 16%, var(--
   .admin-room-name { grid-column: 1 / -1; }
 }
 @media (max-width: 1100px) {
+  .admin-glance { grid-template-columns: minmax(0, 1fr); }
+  .admin-hours li > i { min-height: 90px; }
   .admin-dash-grid { grid-template-columns: minmax(0, 1fr); }
   .admin-dash-col { display: contents; }
   .admin-dash-today { order: 1; }
@@ -180,6 +236,23 @@ a.admin-stat:hover { border-color: color-mix(in srgb, var(--hub-ink) 16%, var(--
 @media (max-width: 650px) {
   .admin-panel-head { padding: 18px 18px 14px; }
   .admin-queue a, .admin-upcoming li, .admin-panel-foot { padding-inline: 18px; }
+}
+@media (max-width: 767px) {
+  .admin-dashboard .admin-page-heading { margin-bottom: 20px; }
+  .admin-dashboard .admin-page-heading h1 { font-size: 28px; }
+  .admin-dashboard .admin-page-actions .hub-button { flex: 1 1 auto; gap: 6px; padding: 0 8px; font-size: 12.5px; }
+  .admin-glance, .admin-glance-side { gap: 14px; }
+  .admin-today { padding: 20px 18px 14px; }
+  .admin-today-head { flex-direction: column; gap: 14px; }
+  .admin-today-next { text-align: left; }
+  .admin-hours ol { gap: 4px; }
+  /* Every other hour is named, and "Now" always is, with room either side. */
+  .admin-hours li:nth-child(even) small { visibility: hidden; }
+  .admin-hours li[data-when="now"] small { visibility: visible; }
+  .admin-hours li[data-when="now"] + li small, .admin-hours li:has(+ [data-when="now"]) small { visibility: hidden; }
+  .admin-inductions { padding: 18px; }
+  .admin-figure { padding: 16px 10px 16px 16px; }
+  .admin-figure strong { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .admin-live-dot { animation: none; } }
 

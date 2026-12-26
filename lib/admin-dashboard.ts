@@ -156,15 +156,12 @@ export function todayOverview(today: DashBooking[], now: Date) {
   };
 }
 
-export function dashboardSummary(pendingCount: number, bookingsToday: number, roomsInUse: number) {
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  const parts = [
-    pendingCount ? `${plural(pendingCount, "induction")} to review` : "no inductions to review",
-    bookingsToday ? `${plural(bookingsToday, "booking")} today` : "no bookings today",
-  ];
-  if (roomsInUse) parts.push(`${plural(roomsInUse, "room")} in use right now`);
-  const text = parts.length === 3 ? `${parts[0]}, ${parts[1]} and ${parts[2]}` : `${parts[0]} and ${parts[1]}`;
-  return `${text[0].toUpperCase()}${text.slice(1)}.`;
+/** The next confirmed booking to start: later today if there is one, otherwise the first after today. */
+export function nextBooking(today: DashBooking[], upcoming: DashBooking[], now: Date): { booking: DashBooking; isToday: boolean } | null {
+  const later = today.find((b) => b.status === "confirmed" && bookingPhase(b, now) === "upcoming");
+  if (later) return { booking: later, isToday: true };
+  const after = upcoming.find((b) => b.status === "confirmed");
+  return after ? { booking: after, isToday: false } : null;
 }
 
 // ─── Inductions ──────────────────────────────────────────────────────────────
@@ -211,6 +208,27 @@ function minutesToday(b: DashBooking, todayKey: string) {
   const from = hubDateKey(start) < todayKey ? 0 : minutesInHub(start);
   const to = hubDateKey(end) > todayKey ? 1440 : minutesInHub(end);
   return { from, to: Math.max(from, to) };
+}
+
+export type HourLoad = { from: number; rooms: number; when: "past" | "now" | "later" };
+
+/** How many of the listed rooms have a confirmed booking in each hour of the day. */
+export function hourlyLoad(rooms: DashRoom[], today: DashBooking[], now: Date): HourLoad[] {
+  const todayKey = hubDateKey(now);
+  const nowMinutes = minutesInHub(now);
+  const listed = new Set(rooms.map((r) => r.id));
+  const booked = today
+    .filter((b) => b.status === "confirmed" && b.workspaceId !== null && listed.has(b.workspaceId))
+    .map((b) => ({ room: b.workspaceId, ...minutesToday(b, todayKey) }));
+  return Array.from({ length: (TIMELINE.end - TIMELINE.start) / 60 }, (_, i) => {
+    const from = TIMELINE.start + i * 60;
+    const to = from + 60;
+    return {
+      from,
+      rooms: new Set(booked.filter((b) => b.from < to && b.to > from).map((b) => b.room)).size,
+      when: nowMinutes >= to ? "past" : nowMinutes >= from ? "now" : "later",
+    };
+  });
 }
 
 export function formatBooked(minutes: number) {

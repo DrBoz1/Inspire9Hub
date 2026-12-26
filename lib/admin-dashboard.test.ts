@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   bookingPhase,
-  dashboardSummary,
   dateTile,
   formatBooked,
   formatLongDay,
   formatRange,
   greetingFor,
+  hourlyLoad,
   hubDateKey,
+  nextBooking,
   oldestWaitingHint,
   roomTimelines,
   sortPending,
@@ -78,10 +79,14 @@ describe("today's bookings", () => {
     expect(startsIn(melb("16:00").toISOString(), NOW)).toBe("In 1.5 h");
   });
 
-  it("writes a plain summary", () => {
-    expect(dashboardSummary(3, 7, 2)).toBe("3 inductions to review, 7 bookings today and 2 rooms in use right now.");
-    expect(dashboardSummary(1, 1, 0)).toBe("1 induction to review and 1 booking today.");
-    expect(dashboardSummary(0, 0, 0)).toBe("No inductions to review and no bookings today.");
+  it("finds the next confirmed booking, today first", () => {
+    const later = booking("later", "r1", "16:00", "17:00");
+    const tomorrow = booking("tomorrow", "r1", "09:00", "10:00", "confirmed", 16);
+    const finished = booking("finished", "r1", "09:00", "10:00");
+    const unpaid = booking("unpaid", "r1", "15:00", "16:00", "pending");
+    expect(nextBooking([finished, unpaid, later], [tomorrow], NOW)).toEqual({ booking: later, isToday: true });
+    expect(nextBooking([finished, unpaid], [tomorrow], NOW)).toEqual({ booking: tomorrow, isToday: false });
+    expect(nextBooking([finished], [{ ...tomorrow, status: "pending" }], NOW)).toBeNull();
   });
 });
 
@@ -120,6 +125,30 @@ describe("room timeline", () => {
 
   it("formats booked time", () => {
     expect([0, 45, 60, 150].map(formatBooked)).toEqual(["Free", "45 min", "1 h", "2.5 h"]);
+  });
+});
+
+describe("rooms booked each hour", () => {
+  const rooms = [{ id: "r1", name: "Boiler Room" }, { id: "r2", name: "Dream Room" }];
+  const at = (hours: ReturnType<typeof hourlyLoad>, hour: number) => hours.find((h) => h.from === hour * 60);
+
+  it("covers 7am to 9pm and marks the current hour", () => {
+    const hours = hourlyLoad(rooms, [], NOW);
+    expect(hours).toHaveLength(14);
+    expect(hours.every((h) => h.rooms === 0)).toBe(true);
+    expect([13, 14, 15].map((h) => at(hours, h)?.when)).toEqual(["past", "now", "later"]);
+    expect(hourlyLoad(rooms, [], melb("22:00")).every((h) => h.when === "past")).toBe(true);
+  });
+
+  it("counts each room once an hour, and not the hour a booking ends on", () => {
+    const hours = hourlyLoad(rooms, [booking("a", "r1", "09:00", "09:30"), booking("b", "r1", "09:30", "11:00"), booking("c", "r2", "10:15", "10:45")], NOW);
+    expect([8, 9, 10, 11].map((h) => at(hours, h)?.rooms)).toEqual([0, 1, 2, 0]);
+  });
+
+  it("leaves out unpaid bookings and spaces that aren't listed, and keeps one still running from last night", () => {
+    const overnight = { ...booking("o", "r2", "23:00", "23:30", "confirmed", 14), end: melb("08:00").toISOString() };
+    const hours = hourlyLoad(rooms, [booking("p", "r1", "12:00", "13:00", "pending"), booking("d", "desk-4", "12:00", "13:00"), overnight], NOW);
+    expect([7, 8, 12].map((h) => at(hours, h)?.rooms)).toEqual([1, 0, 0]);
   });
 });
 
