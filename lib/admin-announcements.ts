@@ -61,8 +61,6 @@ export const ANNOUNCEMENT_FILTERS: { value: AnnouncementFilter; label: string }[
 ];
 
 export const STATE_LABELS: Record<AnnouncementState, string> = { live: "Live", ended: "Ended", archived: "Archived" };
-/** Maps onto the shared status badge colours. */
-export const STATE_TONES: Record<AnnouncementState, string> = { live: "active", ended: "pending", archived: "none" };
 
 /** Nothing flips an announcement when its end date passes, so "ended" is worked out from the date. */
 export function announcementState(a: Pick<Announcement, "status" | "expiresAt">, now: Date): AnnouncementState {

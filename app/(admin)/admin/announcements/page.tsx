@@ -8,10 +8,5 @@ export const metadata: Metadata = { title: "Announcements | Inspire9 Hub" };
 export default async function AdminAnnouncementsPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const [announcements, params] = await Promise.all([loadAnnouncements(), searchParams]);
   const now = new Date();
-
-  return (
-    <div className="hub-page admin-announcements-page">
-      <AnnouncementsBoard initial={announcements} now={now.toISOString()} today={hubDateKey(now)} compose={params.new === "1"} />
-    </div>
-  );
+  return <AnnouncementsBoard initial={announcements} now={now.toISOString()} today={hubDateKey(now)} compose={params.new === "1"} />;
 }
