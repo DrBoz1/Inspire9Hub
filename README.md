@@ -75,7 +75,7 @@ It is built on the Next.js App Router with React Server Components and Server Ac
 | --- | --- |
 | **Dashboard** | Today at a glance: bookings in progress, a room timeline, inductions waiting, membership revenue. |
 | **Insights** | Revenue over time, utilisation per room against real opening hours, a busy-hours heatmap, top spenders, cancellation patterns and the enquiry funnel. Exportable to CSV. |
-| **Leads** | A sales pipeline from enquiry to member: stages, owners, follow-up dates, notes and a full history of every contact. |
+| **Leads** | A sales pipeline from enquiry to member. The page opens on who needs an answer: overdue follow-ups, enquiries nobody has replied to, and people who've gone quiet. Logging a call or email also books the next follow-up and moves a new enquiry on. |
 | **Booking schedule** | Pick a day to see every room against the hours, with day passes alongside, or search every booking by member or room. Cancel with or without a refund. A refund is worked out from when the booking was cancelled, and one that fails stays at the top of the page until it goes through. |
 | **Memberships** | Plans synced from Stripe, who is on each one, who is leaving, and monthly recurring revenue. |
 | **Compliance** | The induction review queue with approve and reject, and a complete audit trail. |
