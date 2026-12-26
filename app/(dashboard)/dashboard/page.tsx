@@ -1,7 +1,7 @@
 // app/(dashboard)/dashboard/page.tsx
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { INDUCTION_STATUS, MEMBER_STATUS } from "@/lib/constants";
-import { NOTICEBOARD_LIMIT, notExpiredFilter } from "@/lib/admin-announcements";
+import { NOTICEBOARD_LIMIT, boardOrder, notExpiredFilter } from "@/lib/admin-announcements";
 import DashboardClient from "./DashboardClient";
 
 export default async function MemberDashboard() {
@@ -40,7 +40,8 @@ export default async function MemberDashboard() {
       .eq("status", "active")
       .or(notExpiredFilter(new Date()))
       .order("created_at", { ascending: false })
-      .limit(NOTICEBOARD_LIMIT),
+      // More than are shown, so an urgent alert is still found under newer posts.
+      .limit(100),
   ]);
 
   const firstName = profile?.full_name?.split(" ")[0] ?? "Member";
@@ -57,7 +58,7 @@ export default async function MemberDashboard() {
       isSubmitted={isSubmitted}
       isAdmin={!!adminRecord}
       nextBooking={nextBooking ?? null}
-      announcements={announcements ?? []}
+      announcements={boardOrder(announcements ?? []).slice(0, NOTICEBOARD_LIMIT)}
       history={history ?? []}
     />
   );

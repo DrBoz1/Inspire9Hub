@@ -4,7 +4,7 @@ import { ANNOUNCEMENT_TYPES } from "@/lib/announcement-types";
 
 export const TITLE_MAX = 80;
 export const MESSAGE_MAX = 400;
-/** The member dashboard only shows this many of the newest live announcements. */
+/** The member dashboard only shows this many live announcements. */
 export const NOTICEBOARD_LIMIT = 5;
 export const ANNOUNCEMENT_COLUMNS = "id, title, message, type, status, created_at, expires_at";
 
@@ -79,10 +79,38 @@ export function announcementCounts(list: Announcement[], now: Date) {
 export const matchesAnnouncementFilter = (a: Announcement, filter: AnnouncementFilter, now: Date) =>
   filter === "all" || announcementState(a, now) === filter;
 
-/** Exactly what the member dashboard shows: live ones, newest first, capped. */
+/**
+ * The order members see: urgent alerts, then everything else, each newest first
+ * as they arrive here. Otherwise five posts about coffee push an alert off.
+ */
+export const boardOrder = <T extends { type?: string | null }>(newestFirst: readonly T[]): T[] =>
+  [...newestFirst.filter((a) => a.type === "alert"), ...newestFirst.filter((a) => a.type !== "alert")];
+
+/** Every live one in that order: what members see, then the ones there's no room for. */
 export function noticeboard(list: Announcement[], now: Date) {
-  return sortAnnouncements(list.filter((a) => announcementState(a, now) === "live")).slice(0, NOTICEBOARD_LIMIT);
+  const live = boardOrder(sortAnnouncements(list.filter((a) => announcementState(a, now) === "live")));
+  return { showing: live.slice(0, NOTICEBOARD_LIMIT), noRoom: live.slice(NOTICEBOARD_LIMIT) };
 }
+
+const WEEK_MS = 7 * 86_400_000;
+export const weeksUp = (a: Pick<Announcement, "createdAt">, now: Date) => Math.floor((now.getTime() - Date.parse(a.createdAt)) / WEEK_MS);
+
+/** Up for a month with nothing to take it down: usually forgotten. */
+export const isForgotten = (a: Announcement, now: Date) => announcementState(a, now) === "live" && !a.expiresAt && weeksUp(a, now) >= 4;
+
+/** The line beside the count: what's worth knowing about the board. */
+export function boardNote(list: Announcement[], now: Date): string {
+  const { showing, noRoom } = noticeboard(list, now);
+  if (!showing.length) return "Post one and it shows on every member’s dashboard.";
+  const old = showing.filter((a) => isForgotten(a, now)).length;
+  return [
+    noRoom.length && `${noRoom.length} more ${noRoom.length === 1 ? "is" : "are"} live, but members only see ${NOTICEBOARD_LIMIT}.`,
+    old && `${old === 1 ? "One has" : `${old} have`} been up for a month or more with no end date.`,
+  ].filter(Boolean).join(" ") || "In the order members see them.";
+}
+
+/** About a particular day, so left up for good it's nearly always a mistake. */
+export const needsEndDate = (type: string) => ["event", "maintenance", "hours"].includes(type);
 
 /** PostgREST `or` filter that keeps announcements whose end date hasn't passed. */
 export function notExpiredFilter(now: Date) {

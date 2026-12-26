@@ -23,6 +23,7 @@ export type AuditAction =
   | "announcement.save"
   | "announcement.archive"
   | "announcement.restore"
+  | "announcement.repost"
   | "announcement.delete"
   | "induction.approve"
   | "induction.reject"

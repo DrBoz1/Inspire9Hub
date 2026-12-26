@@ -26,7 +26,7 @@ import {
 import {
   archiveAnnouncement,
   deleteAnnouncement,
-  restoreAnnouncement,
+  postAnnouncementAgain,
   saveAnnouncement,
   type AnnouncementResult,
   type AnnouncementSaveResult,
@@ -37,11 +37,11 @@ import { NoticeboardItem, TypeIcon } from "./Noticeboard";
 export type AnnouncementActions = {
   save: (data: FormData) => Promise<AnnouncementSaveResult>;
   archive: (id: string) => Promise<AnnouncementResult>;
-  restore: (id: string) => Promise<AnnouncementResult>;
+  again: (id: string) => Promise<AnnouncementResult>;
   remove: (id: string) => Promise<{ error?: string }>;
 };
 
-const SERVER_ACTIONS: AnnouncementActions = { save: saveAnnouncement, archive: archiveAnnouncement, restore: restoreAnnouncement, remove: deleteAnnouncement };
+const SERVER_ACTIONS: AnnouncementActions = { save: saveAnnouncement, archive: archiveAnnouncement, again: postAnnouncementAgain, remove: deleteAnnouncement };
 const OFFLINE = "Couldn’t reach the server. Please try again.";
 
 const EMPTY: Record<AnnouncementFilter, { title: string; body: string }> = {
@@ -84,7 +84,7 @@ function AnnouncementCard({
   const restore = () =>
     startRestore(async () => {
       try {
-        const result = await actions.restore(a.id);
+        const result = await actions.again(a.id);
         if (result.error || !result.saved) {
           toast.error("Couldn’t restore it", { description: result.error });
           return;
@@ -181,8 +181,8 @@ export function AnnouncementsBoard({
 
   const counts = announcementCounts(items, now);
   const rows = items.filter((a) => matchesAnnouncementFilter(a, filter, now));
-  const board = noticeboard(items, now);
-  const hidden = counts.live - board.length;
+  const { showing: board, noRoom } = noticeboard(items, now);
+  const hidden = noRoom.length;
 
   const upsert = (saved: Announcement) => setItems((list) => sortAnnouncements([saved, ...list.filter((a) => a.id !== saved.id)]));
   const drop = (id: string) => setItems((list) => list.filter((a) => a.id !== id));
@@ -202,7 +202,7 @@ export function AnnouncementsBoard({
   const lede =
     counts.live === 0
       ? "Nothing is on the member noticeboard right now."
-      : `${counts.live} live on the member noticeboard${hidden > 0 ? `, but members only see the newest ${NOTICEBOARD_LIMIT}` : ""}.`;
+      : `${counts.live} live on the member noticeboard${hidden > 0 ? `, but members only see ${NOTICEBOARD_LIMIT}` : ""}.`;
   const newButton = (className: string) => (
     <button type="button" className={`hub-button ${className}`} onClick={() => setEditing("new")}>
       <Plus size={15} aria-hidden />New announcement
@@ -261,7 +261,7 @@ export function AnnouncementsBoard({
           )}
           {hidden > 0 && (
             <p className="admin-noticeboard-note">
-              {hidden} older live announcement{hidden === 1 ? " is" : "s are"} hidden. Members only see the newest {NOTICEBOARD_LIMIT}, so archive what’s done.
+              {hidden} older live announcement{hidden === 1 ? " is" : "s are"} hidden. Members only see {NOTICEBOARD_LIMIT}, urgent alerts first, so archive what’s done.
             </p>
           )}
         </aside>
