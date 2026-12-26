@@ -133,7 +133,7 @@ export function InsightsView({ data }: { data: InsightsData }) {
         <HeatPanel grid={grid} sellableRooms={sellableRooms} />
         <SpendersPanel spenders={spenders} />
         <RoomsPanel rooms={rooms} scoped={Boolean(room)} />
-        <BehaviourPanel data={data} cancel={cancel} />
+        <BehaviourPanel data={data} cancel={cancel} scoped={Boolean(room)} />
         {/* Leads aren't per room, so the funnel only shows for the whole hub. */}
         {!room && <LeadsPanel data={data} />}
       </div>
@@ -385,49 +385,62 @@ function HeatPanel({ grid, sellableRooms }: { grid: HeatGrid; sellableRooms: num
 
 // ─── Behaviour ───────────────────────────────────────────────────────────────
 
-function share(count: number, total: number) {
-  return total > 0 ? ` · ${formatPercent(count / total)}` : "";
-}
-
-function BehaviourPanel({ data, cancel }: { data: InsightsData; cancel: ReturnType<typeof cancellations> }) {
+function BehaviourPanel({ data, cancel, scoped }: { data: InsightsData; cancel: ReturnType<typeof cancellations>; scoped: boolean }) {
   const lead = leadTimes(data.bookings, data.range);
+  const mostAhead = Math.max(0, ...lead.buckets.map((b) => b.count));
+  const mostNotice = Math.max(0, ...cancel.notice.map((b) => b.count));
+  const empty = lead.known + lead.unknown + cancel.paid + cancel.abandoned === 0;
   return (
-    <section className="hub-surface admin-panel admin-insights-behaviour" aria-labelledby="behaviour-title">
-      <PanelHead id="behaviour-title" eyebrow="Behaviour" title="How people book" />
-      <div className="admin-insights-body">
-        <h3 className="admin-insights-subhead">How far ahead</h3>
-        {!data.auditColumns ? (
-          <p className="admin-insights-caption">Starts recording once add_booking_audit_columns.sql has been run.</p>
-        ) : lead.known === 0 ? (
-          <p className="admin-insights-caption">
-            {lead.unknown > 0 ? `None of the ${lead.unknown} bookings here were made after booking dates started being recorded.` : "No bookings in this period."}
-          </p>
-        ) : (
-          <>
-            <BarList label="How many days ahead bookings were made" items={lead.buckets.map((b) => ({ key: b.key, label: b.label, value: b.count, display: `${b.count}${share(b.count, lead.known)}` }))} />
-            {lead.unknown > 0 && <p className="admin-insights-caption">From {lead.known} bookings. {lead.unknown} earlier ones were made before booking dates were recorded.</p>}
-          </>
-        )}
-
-        <h3 className="admin-insights-subhead">Cancellations</h3>
-        <p className="admin-insights-lede">
-          {cancel.paid === 0
-            ? "No paid bookings in this period."
-            : <><strong>{cancel.cancelled}</strong> of {cancel.paid} paid booking{cancel.paid === 1 ? " was" : "s were"} cancelled.</>}
-        </p>
-        {cancel.cancelled > 0 && (
-          <>
-            <BarList label="How much notice cancellations gave" items={cancel.notice.map((b) => ({ key: b.key, label: b.label, value: b.count, display: `${b.count}` }))} />
+    <Panel id="behaviour-title" className={scoped ? "admin-insights-wide" : ""} title="How people book">
+      {empty ? (
+        <AdminEmpty icon={<Clock size={18} />} title="No bookings to learn from yet">How far ahead people book, and how often they cancel, shows here.</AdminEmpty>
+      ) : (
+        <div className="admin-insights-body admin-habits">
+          <div>
+            <h3>How far ahead</h3>
+            {!data.auditColumns ? (
+              <p className="admin-insights-caption">Starts recording once add_booking_audit_columns.sql has been run.</p>
+            ) : lead.known === 0 ? (
+              <p className="admin-insights-caption">
+                {lead.unknown > 0 ? `None of the ${lead.unknown} bookings here were made after booking dates started being recorded.` : "No bookings in this period."}
+              </p>
+            ) : (
+              <>
+                <ul className="admin-ahead" aria-label="How many days ahead bookings were made">
+                  {lead.buckets.map((b) => (
+                    <li key={b.key}>
+                      <span aria-hidden><i style={{ height: `${barPercent(b.count, mostAhead)}%` }} /></span>
+                      <strong>{formatPercent(b.count / lead.known)}</strong>
+                      <small>{b.label}</small>
+                    </li>
+                  ))}
+                </ul>
+                {lead.unknown > 0 && <p className="admin-insights-caption">From {lead.known} bookings. {lead.unknown} earlier ones were made before booking dates were recorded.</p>}
+              </>
+            )}
+          </div>
+          <div>
+            <h3>Cancellations</h3>
+            <p className="admin-insights-caption">
+              {cancel.paid === 0
+                ? "No paid bookings in this period."
+                : `${cancel.cancelled} of ${cancel.paid} paid booking${cancel.paid === 1 ? " was" : "s were"} cancelled.${cancel.cancelled > 0 ? " Notice given:" : ""}`}
+            </p>
+            {cancel.cancelled > 0 && (
+              <ul className="admin-notice" aria-label="How much notice cancellations gave">
+                {cancel.notice.map((b) => <li key={b.key}><span>{b.label}</span><Track percent={barPercent(b.count, mostNotice)} quiet /><b className="admin-num">{b.count}</b></li>)}
+              </ul>
+            )}
             {cancel.noticeUnknown > 0 && <p className="admin-insights-caption">{cancel.noticeUnknown} cancelled before cancellation times were recorded.</p>}
-          </>
-        )}
-        <p className="admin-insights-caption">
-          {cancel.abandoned === 0
-            ? "No checkouts were left unpaid."
-            : `${cancel.abandoned} checkout${cancel.abandoned === 1 ? " was" : "s were"} started and never paid${cancel.abandonRate === null ? "" : ` (${formatPercent(cancel.abandonRate)} of checkouts)`}. These aren’t counted as cancellations.`}
-        </p>
-      </div>
-    </section>
+            <p className="admin-insights-caption">
+              {cancel.abandoned === 0
+                ? "No checkouts were left unpaid."
+                : `${cancel.abandoned} more checkout${cancel.abandoned === 1 ? " was" : "s were"} started but never paid${cancel.abandonRate === null ? "" : ` (${formatPercent(cancel.abandonRate)} of checkouts)`}.`}
+            </p>
+          </div>
+        </div>
+      )}
+    </Panel>
   );
 }
 

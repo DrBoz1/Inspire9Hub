@@ -738,7 +738,7 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-insights-figures dd { margin-top: 4px; font-size: 20px; font-weight: 500; letter-spacing: -.035em; }
 .admin-insights-lede { margin-bottom: 14px; color: var(--hub-muted); font-size: 12px; line-height: 1.7; }
 .admin-insights-lede strong { color: var(--hub-ink); font-weight: 500; }
-.admin-insights-caption { margin-top: 10px; color: var(--hub-muted); font-size: 10px; line-height: 1.7; }
+.admin-insights-caption { color: var(--hub-muted); font-size: 12px; line-height: 1.6; }
 .admin-insights-subhead { margin-bottom: 12px; color: var(--hub-muted); font-size: 9px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
 .admin-insights-subhead ~ .admin-insights-subhead { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--hub-line); }
 .admin-num { font-variant-numeric: tabular-nums; }
@@ -868,6 +868,27 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
   .admin-insights-rooms .admin-table td[data-label="Time booked"] { grid-row: 2; grid-column: 1 / -1; }
   .admin-insights-rooms .admin-table td:is([data-label="Hours"], [data-label="Bookings"]) { color: var(--hub-muted); font-size: 12.5px; }
   .admin-insights-rooms .admin-num[data-unit]::after { content: attr(data-unit); }
+}
+
+/* How people book: columns for how far ahead, quiet grey bars for cancellations. */
+.admin-insights-panel h3 { font-size: 13.5px; font-weight: 500; }
+.admin-habits > div { display: flex; flex-direction: column; }
+.admin-habits > div:first-child { flex: 1; }
+.admin-habits > div + div { padding-top: 18px; border-top: 1px solid var(--hub-line); }
+.admin-ahead { display: grid; flex: 1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0 22px; text-align: center; }
+.admin-ahead li { display: flex; flex-direction: column; }
+.admin-ahead li > span { display: flex; flex: 1; align-items: flex-end; min-height: 92px; overflow: hidden; border-radius: 10px; background: var(--hub-soft); }
+.admin-ahead i { display: block; width: 100%; border-radius: 10px; background: linear-gradient(#f2474d, #d0161c); }
+.admin-ahead strong { margin-top: 9px; font-size: 14px; font-weight: 500; }
+.admin-ahead small { color: var(--hub-muted); font-size: 12px; }
+.admin-ahead + .admin-insights-caption { margin: -10px 0 18px; }
+.admin-notice { display: grid; gap: 9px; margin: 10px 0; }
+.admin-notice li { display: grid; grid-template-columns: 11.6em minmax(0, 1fr) 1.6em; align-items: center; gap: 10px; font-size: 12.5px; }
+.admin-notice b { font-weight: 500; text-align: right; }
+@media (min-width: 768px) {
+  .admin-insights-wide .admin-habits { flex-direction: row; gap: 44px; }
+  .admin-insights-wide .admin-habits > div { flex: 1; }
+  .admin-insights-wide .admin-habits > div + div { padding-top: 0; border-top: 0; }
 }
 
 /* The table twin under each chart. */
