@@ -5,16 +5,16 @@ export default function Loading() {
     <div className="hub-page admin-insights-page hub-loading" role="status" aria-busy="true" aria-label="Loading insights">
       <div className="admin-page-heading">
         <div>
-          <Skeleton className="h-2.5 w-16" />
-          <Skeleton className="mt-3 h-9 w-44" />
-          <Skeleton className="mt-3 h-3 w-96 max-w-full" />
+          <Skeleton className="h-10 w-44" />
+          <Skeleton className="mt-3 h-3.5 w-80 max-w-full" />
         </div>
-        <Skeleton className="h-10 w-32 rounded-full" />
+        <Skeleton className="h-11 w-34 rounded-[10px]" />
       </div>
-      <div className="admin-toolbar">
-        <Skeleton className="h-10 w-96 max-w-full rounded-[9px]" />
+      <div className="admin-insights-filters">
+        <Skeleton className="h-11 w-130 max-w-full rounded-xl" />
+        <Skeleton className="h-11 w-36 rounded-xl" />
       </div>
-      <div className="admin-stats mt-5">
+      <div className="admin-stats">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="hub-surface admin-stat">
             <Skeleton className="h-2.5 w-24" />

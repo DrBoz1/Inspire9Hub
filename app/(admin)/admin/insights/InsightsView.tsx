@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, CalendarCheck2, CalendarX2, ChartLine, CircleDollarSign, DoorOpen, Download, Gauge, Inbox, Info, TriangleAlert, Users } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminStat, AdminStats } from "@/components/admin/AdminStat";
-import { AdminSegmented, AdminToolbar } from "@/components/admin/AdminToolbar";
+import { AdminSegmented } from "@/components/admin/AdminToolbar";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { TrendChart } from "@/components/admin/charts/TrendChart";
@@ -44,6 +44,7 @@ import {
 } from "@/lib/admin-insights";
 import { channelBreakdown, daysToWin, funnel } from "@/lib/admin-leads";
 import type { InsightsData } from "./insights-data";
+import { SpacePicker } from "./SpacePicker";
 
 const PATH = "/admin/insights";
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -63,35 +64,32 @@ export function InsightsView({ data }: { data: InsightsData }) {
   return (
     <div className="hub-page admin-insights-page">
       <AdminPageHeader
-        eyebrow="Reports"
         title="Insights"
-        description={`${range.label}, ${windowLabel(range)}, ${room ? room.name : "all spaces"}. Each figure is compared with the ${range.days} days before.`}
+        description={`${windowLabel(range)}, compared with the ${range.days} days before`}
         actions={
           // A plain link: the browser handles the download, and the route checks the caller itself.
           <a className="hub-button hub-button-outline" href={insightsHref(`${PATH}/export`, { range: range.key, room: roomId })} download>
             Export CSV
-            <Download size={15} aria-hidden />
+            <Download size={16} aria-hidden />
           </a>
         }
       />
 
-      <AdminToolbar>
+      <div className="admin-insights-filters">
         <AdminSegmented
           label="Period"
           value={range.key}
           options={RANGE_KEYS.map((key) => ({ value: key, label: resolveRange(key, now).label, href: insightsHref(PATH, { range: key, room: roomId }) }))}
         />
         {data.rooms.length > 1 && (
-          <AdminSegmented
-            label="Space"
-            value={roomId ?? "all"}
+          <SpacePicker
             options={[
-              { value: "all", label: "All spaces", href: insightsHref(PATH, { range: range.key }) },
-              ...data.rooms.map((r) => ({ value: r.id, label: r.name, href: insightsHref(PATH, { range: range.key, room: r.id }) })),
+              { key: "all", name: "All spaces", href: insightsHref(PATH, { range: range.key }), current: roomId === null },
+              ...data.rooms.map((r) => ({ key: r.id, name: r.name, href: insightsHref(PATH, { range: range.key, room: r.id }), current: r.id === roomId })),
             ]}
           />
         )}
-      </AdminToolbar>
+      </div>
 
       {data.truncated && (
         <p className="admin-insights-note" data-tone="warning" role="status">
