@@ -8,11 +8,9 @@ import { AdminSwitch } from "@/components/admin/AdminSwitch";
 import { ALL_AMENITIES, DEFAULT_ROOM_IMAGE } from "@/lib/constants";
 import { getPriceDropInfo } from "@/lib/pricing";
 import { checkImage, formatPrice, parsePrice, pricePreview, type AdminRoom } from "@/lib/admin-rooms";
-import { updateRoomDetails, type RoomSaveResult } from "./actions";
+import { updateRoomDetails } from "./actions";
 
-type Saved = NonNullable<RoomSaveResult["saved"]>;
-
-export default function RoomEditDialog({ room, onClose, onSaved }: { room: AdminRoom; onClose: () => void; onSaved: (saved: Saved) => void }) {
+export default function RoomEditDialog({ room, onClose }: { room: AdminRoom; onClose: () => void }) {
   // A room already on a price drop keeps it unless the admin says otherwise. The old form
   // always defaulted this on, so saving any change quietly ended a running promotion.
   const promoRunning = Boolean(getPriceDropInfo(room.price_per_hour, room.regular_price_per_hour));
@@ -74,7 +72,6 @@ export default function RoomEditDialog({ room, onClose, onSaved }: { room: Admin
           setError(result.error ?? "Couldn’t save this space.");
           return;
         }
-        onSaved(result.saved);
         toast.success(`${room.name} updated`, { description: "Members see the changes straight away." });
         onClose();
       } catch {
