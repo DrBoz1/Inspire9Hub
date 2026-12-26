@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
   db: {} as Record<string, Row[]>,
   failUpdate: null as null | ((table: string, fields: Row) => boolean),
   refunds: [] as { amount: number; status: string; created: number }[],
-  stripe: { refuse: false, loseReply: false, listDown: false },
+  stripe: { refuse: false, loseReply: false, listDown: false, resend: false },
   emails: [] as unknown[][],
   alerts: [] as { headline: string; action?: string; facts?: Record<string, unknown> }[],
 }));
@@ -50,6 +50,8 @@ vi.mock("@/lib/stripe", () => ({
         return { data: h.refunds.map((r) => ({ ...r })) };
       },
       create: async ({ amount }: { amount: number }) => {
+        // As Stripe really does it: one refund turned down by the bank, and that card gets no more.
+        if (!h.stripe.resend && h.refunds.some((r) => r.status === "failed")) throw Object.assign(new Error("A previous attempt to refund charge ch_1 to card card_1 failed"), { statusCode: 400, headers: {} });
         if (h.stripe.refuse) throw Object.assign(new Error("card network down"), { statusCode: 402, headers: {} });
         const refund = { amount, status: "succeeded", created: Math.floor(Date.now() / 1000) };
         h.refunds.push(refund);
@@ -89,7 +91,7 @@ function booked(hours: number) {
 }
 
 beforeEach(() => {
-  Object.assign(h, { refunds: [], stripe: { refuse: false, loseReply: false, listDown: false }, emails: [], alerts: [], failUpdate: null });
+  Object.assign(h, { refunds: [], stripe: { refuse: false, loseReply: false, listDown: false, resend: false }, emails: [], alerts: [], failUpdate: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -172,15 +174,15 @@ describe("a refund the bank turns down later", () => {
     return recordFailedRefund({ id: "re_1", payment_intent: "pi_1", failure_reason: "expired_or_canceled_card", ...refund } as unknown as Stripe.Refund, seconds(now), now);
   };
 
-  it("goes back on the schedule, tells the team, and can be sent again", async () => {
+  it("goes back on the schedule, tells the team, and says what to do when the card won't take it", async () => {
     booked(24);
     await cancelConfirmedBooking(ID);
     expect(await turnedDown()).toMatchObject({ ok: true });
     expect(payment()).toMatchObject({ payment_status: "refund_failed", refunded_amount: null });
     expect(h.alerts).toHaveLength(1);
     expect(h.alerts[0]).toMatchObject({ headline: "Sam Lee didn’t get their $30.00 back", facts: { "Why it failed": "expired or canceled card", Member: "sam@example.com" } });
-    expect(await issueRefund(ID)).toMatchObject({ success: true, message: "50% Refund: $30.00 returned." });
-    expect(payment()).toMatchObject({ payment_status: "refunded", refunded_amount: 30 });
+    expect(await issueRefund(ID)).toMatchObject({ success: false, error: expect.stringContaining("Pay them back another way") });
+    expect(payment().payment_status).toBe("refund_failed");
   });
 
   it("changes nothing when the news arrives after it was sent again", async () => {
@@ -188,6 +190,7 @@ describe("a refund the bank turns down later", () => {
     await cancelConfirmedBooking(ID);
     const first = h.refunds[0];
     await turnedDown();
+    h.stripe.resend = true;
     await issueRefund(ID);
     h.alerts = [];
     const repeat = { id: "re_1", payment_intent: "pi_1", ...first } as unknown as Stripe.Refund;
@@ -224,7 +227,7 @@ describe("a refund the bank turns down later", () => {
     expect(payment().refunded_amount).toBe(40);
     await turnedDown();
     expect(payment()).toMatchObject({ payment_status: "refund_failed", refunded_amount: 10 });
-    await issueRefund(ID);
+    await recordRefundByHand(ID, "");
     expect(payment()).toMatchObject({ payment_status: "refunded", refunded_amount: 40 });
   });
 
@@ -234,7 +237,8 @@ describe("a refund the bank turns down later", () => {
     Object.assign(payment(), { payment_status: "refunded", refunded_amount: 60 });
     h.refunds.push({ amount: 6000, status: "succeeded", created: Math.floor(Date.now() / 1000) });
     await turnedDown();
-    expect(await issueRefund(ID)).toMatchObject({ message: "Full Refund: $60.00 returned." });
+    await recordRefundByHand(ID, "");
+    expect(payment()).toMatchObject({ payment_status: "refunded", refunded_amount: 60 });
   });
 
   it("isn't raised again by old news once staff have paid another way", async () => {

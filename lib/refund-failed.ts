@@ -26,7 +26,7 @@ const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
  * money is back with the hub, and the member was told it's on its way.
  *
  * Marks the payment refund_failed, which puts it back at the top of the booking
- * schedule to be sent again, and emails the team. Safe to run twice, and late:
+ * schedule to be sorted out, and emails the team. Safe to run twice, and late:
  * it goes by what Stripe says now, not by what the event said when it was sent.
  * `failedAt` is when the bank turned it down, in Stripe's seconds.
  */
@@ -115,8 +115,8 @@ export async function recordFailedRefund(refund: Stripe.Refund, failedAt: number
         ...facts,
       },
       action: onSchedule
-        ? "They were told it was on its way, so let them know. Then send it again from Admin → Booking schedule, where it’s at the top of the page. If their card is closed or lost it will fail again, so pay them back another way and record it there."
-        : "Open the payment in Stripe and send the refund again. If their card is closed or lost it will fail again, so pay them back another way.",
+        ? "They were told it was on its way, so let them know. Stripe won’t usually send it to the same card twice, so pay them back another way, then record it in Admin → Booking schedule, where it’s at the top of the page."
+        : "Let them know, and pay them back another way: Stripe won’t usually send a refund to the same card twice.",
     }),
   );
   return { ok: true, detail: onSchedule ? "refund marked as failed" : "team told about a failed refund" };

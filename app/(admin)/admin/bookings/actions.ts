@@ -277,6 +277,10 @@ export async function issueRefund(bookingId: string): Promise<BookingActionResul
     });
   } catch (err) {
     console.error("[refund] Stripe error:", errorMessage(err));
+    // Once a bank has turned a refund down, Stripe won't send another to that card.
+    if (/previous attempt to refund/i.test(errorMessage(err))) {
+      return { success: false, error: "Their bank has already turned this refund down, and Stripe won’t send it to that card again. Pay them back another way, then record it here." };
+    }
     return { success: false, error: `Stripe refund failed: ${errorMessage(err)}` };
   }
 
