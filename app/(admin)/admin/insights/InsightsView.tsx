@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarCheck2, CalendarX2, DoorOpen, Download, Gauge, Inbox, Info, TriangleAlert, Users, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, CalendarCheck2, CalendarX2, Clock, CloudSun, DoorOpen, Download, Gauge, Inbox, Info, TriangleAlert, Trophy, Users, type LucideIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminSegmented } from "@/components/admin/AdminToolbar";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
@@ -36,12 +36,14 @@ import {
   roomStats,
   shortDay,
   spendByConverted,
+  standouts,
   summarise,
   topSpenders,
   windowLabel,
   type HeatGrid,
   type RoomStat,
   type Spender,
+  type Standout,
 } from "@/lib/admin-insights";
 import { initialsOf } from "@/lib/member-forms";
 import { channelBreakdown, daysToWin, funnel } from "@/lib/admin-leads";
@@ -63,6 +65,9 @@ export function InsightsView({ data }: { data: InsightsData }) {
   const previousCancel = cancellations(bookings, range.previous);
   const against = windowLabel(range.previous);
   const spenders = topSpenders(bookings, range);
+  const rooms = roomStats(data.scope, bookings, range);
+  const grid = hourHeat(bookings, range, sellableRooms);
+  const found = standouts(rooms, grid, current.netRevenue);
 
   return (
     <div className="hub-page admin-insights-page">
@@ -125,9 +130,10 @@ export function InsightsView({ data }: { data: InsightsData }) {
             <Ring fraction={cancel.rate} quiet />
           </Tile>
         </div>
-        <HeatPanel grid={hourHeat(bookings, range, sellableRooms)} sellableRooms={sellableRooms} />
+        {found.length > 0 && <Standouts found={found} />}
+        <HeatPanel grid={grid} sellableRooms={sellableRooms} />
         <SpendersPanel spenders={spenders} />
-        <RoomsPanel rooms={roomStats(data.scope, bookings, range)} scoped={Boolean(room)} />
+        <RoomsPanel rooms={rooms} scoped={Boolean(room)} />
         <BehaviourPanel data={data} cancel={cancel} />
         {/* Leads aren't per room, so the funnel only shows for the whole hub. */}
         {!room && <LeadsPanel data={data} />}
@@ -213,6 +219,38 @@ function Tile({ icon: Icon, label, value, change, children }: { icon: LucideIcon
       </div>
       {children}
     </section>
+  );
+}
+
+// ─── What stands out ─────────────────────────────────────────────────────────
+
+/** Icon, tone and wording for each kind of standout. */
+function describeStandout(s: Standout): { icon: LucideIcon; tone: "red" | "green" | "amber"; title: string; detail: string } {
+  switch (s.kind) {
+    case "busiest":
+      return { icon: Clock, tone: "red", title: `Busiest on ${WEEKDAY_PLURALS[s.day]}, ${formatTime(s.hour * 60)} to ${formatTime(s.hour * 60 + 60)}`, detail: `${formatPercent(s.share)} of that hour is booked` };
+    case "earner":
+      return { icon: Trophy, tone: "green", title: `${s.room} earned the most`, detail: `${formatDollars(s.revenue)}, ${formatPercent(s.share)} of revenue` };
+    case "free-room":
+      return { icon: DoorOpen, tone: "amber", title: `${s.room} has the most free time`, detail: `Booked for ${formatPercent(s.share)} of its open hours` };
+    case "quiet-day":
+      return { icon: CloudSun, tone: "amber", title: `${WEEKDAY_PLURALS[s.day]} are the quietest`, detail: `${formatPercent(s.share)} of open hours booked` };
+  }
+}
+
+function Standouts({ found }: { found: Standout[] }) {
+  return (
+    <ul className="admin-standouts" aria-label="What stands out">
+      {found.map((s) => {
+        const { icon: Icon, tone, title, detail } = describeStandout(s);
+        return (
+          <li key={s.kind} className="hub-surface">
+            <span className="admin-tint-icon" data-tone={tone} aria-hidden><Icon size={18} strokeWidth={1.7} /></span>
+            <span><strong>{title}</strong><small>{detail}</small></span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

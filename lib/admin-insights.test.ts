@@ -25,6 +25,7 @@ import {
   revenueSeries,
   roomStats,
   sellableMinutes,
+  standouts,
   spendByConverted,
   summarise,
   toInsightBooking,
@@ -279,6 +280,34 @@ describe("when the space is busy", () => {
   it("says a weekday has no data when the window doesn't include one", () => {
     const monday = dayWindow("2026-09-14", "2026-09-14");
     expect(hourHeat([], monday, 1).rows[1].cells[5]).toEqual({ state: "none" });
+  });
+});
+
+describe("what stands out", () => {
+  const ROOMS = [{ id: "r1", name: "Boiler Room", sellable: true }, { id: "r2", name: "Dream Room", sellable: true }];
+  const week = book(
+    raw(mel("2026-09-15", "10:00"), mel("2026-09-15", "11:00"), { payments: [{ amount: 300, refunded_amount: null, payment_status: "paid" }] }),
+    raw(mel("2026-09-15", "10:00"), mel("2026-09-15", "13:00"), { workspace_id: "r2", payments: [{ amount: 100, refunded_amount: null, payment_status: "paid" }] }),
+  );
+
+  it("names the busiest hour, the room that earned most and the room with most free time", () => {
+    const found = standouts(roomStats(ROOMS, week, WEEK), hourHeat(week, WEEK, 2), 400);
+    expect(found.map((s) => s.kind)).toEqual(["busiest", "earner", "free-room"]);
+    expect(found[0]).toEqual({ kind: "busiest", day: "Tue", hour: 10, share: 1 });
+    expect(found[1]).toEqual({ kind: "earner", room: "Boiler Room", revenue: 300, share: 0.75 });
+    // The top earner can also be the emptiest: one dear hour against three cheap ones.
+    expect(found[2]).toMatchObject({ kind: "free-room", room: "Boiler Room" });
+  });
+
+  it("talks about days, not rooms, when there is only one room", () => {
+    const one = [ROOMS[0]];
+    const found = standouts(roomStats(one, week, WEEK), hourHeat(week.filter((b) => b.roomId === "r1"), WEEK, 1), 300);
+    expect(found).toEqual([{ kind: "busiest", day: "Tue", hour: 10, share: 1 }, { kind: "quiet-day", day: "Mon", share: 0 }]);
+  });
+
+  it("claims nothing about earnings when refunds ate them, and nothing at all when nothing was booked", () => {
+    expect(standouts(roomStats(ROOMS, week, WEEK), hourHeat(week, WEEK, 2), 0).map((s) => s.kind)).toEqual(["busiest", "free-room", "quiet-day"]);
+    expect(standouts(roomStats(ROOMS, [], WEEK), hourHeat([], WEEK, 2), 0)).toEqual([]);
   });
 });
 

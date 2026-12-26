@@ -795,6 +795,16 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-ring[data-quiet] circle { stroke: var(--hub-soft); }
 .admin-ring[data-quiet] circle + circle { stroke: var(--hub-muted); }
 
+/* What stands out: up to three plain sentences drawn from the figures around them. */
+.admin-tint-icon { display: grid; flex-shrink: 0; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--hub-soft); color: var(--hub-muted); }
+.admin-tint-icon[data-tone="red"] { background: color-mix(in srgb, var(--hub-red) 11%, transparent); color: var(--hub-red); }
+.admin-tint-icon[data-tone="green"] { background: color-mix(in srgb, var(--hub-green) 12%, transparent); color: var(--hub-green); }
+.admin-tint-icon[data-tone="amber"] { background: color-mix(in srgb, var(--hub-amber) 13%, transparent); color: var(--hub-amber); }
+.admin-standouts { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px 20px; }
+.admin-standouts li { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+.admin-standouts strong { display: block; font-size: 13.5px; font-weight: 500; line-height: 1.45; }
+.admin-standouts small { display: block; margin-top: 1px; color: var(--hub-muted); font-size: 12.5px; line-height: 1.5; }
+
 /* Heatmap: weekday x hour, 2px surface gap between cells. */
 .admin-heat { position: relative; }
 .admin-heat-grid { display: grid; gap: 2px; }
@@ -845,6 +855,7 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 @media (max-width: 1100px) {
   .admin-insights-grid { grid-template-columns: minmax(0, 1fr); }
   .admin-insights-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-standouts li:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .admin-tile { align-items: flex-start; padding: 16px 18px; }
   .admin-tile > :is(.admin-ring, .admin-tile-people) { display: none; }
 }

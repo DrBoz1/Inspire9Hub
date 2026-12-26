@@ -552,6 +552,43 @@ export function heatExtremes(grid: HeatGrid): { busiest: { label: string; hour: 
   return { busiest, idleHours, openHours };
 }
 
+export type Standout =
+  | { kind: "busiest"; day: string; hour: number; share: number }
+  | { kind: "earner"; room: string; revenue: number; share: number }
+  | { kind: "free-room"; room: string; share: number }
+  | { kind: "quiet-day"; day: string; share: number };
+
+/**
+ * Up to three things worth saying out loud about a period, or none if nothing
+ * was booked. Comparing rooms needs more than one, so a report on a single room
+ * talks about its quietest day instead.
+ */
+export function standouts(rooms: RoomStat[], grid: HeatGrid, netRevenue: number): Standout[] {
+  const { busiest } = heatExtremes(grid);
+  if (!busiest) return [];
+  const found: Standout[] = [{ kind: "busiest", day: busiest.label, hour: busiest.hour, share: busiest.occupancy }];
+
+  if (rooms.length > 1 && netRevenue > 0) {
+    const top = rooms.reduce((best, r) => (r.revenue > best.revenue ? r : best));
+    if (top.revenue > 0) found.push({ kind: "earner", room: top.name, revenue: top.revenue, share: top.revenue / netRevenue });
+  }
+
+  const measured = rooms.flatMap((r) => (r.utilisation === null ? [] : [{ name: r.name, share: r.utilisation }]));
+  if (measured.length > 1) {
+    const freest = measured.reduce((low, r) => (r.share < low.share ? r : low));
+    found.push({ kind: "free-room", room: freest.name, share: freest.share });
+  }
+
+  if (found.length < 3) {
+    const days = grid.rows.flatMap((row) => {
+      const open = row.cells.flatMap((cell) => (cell.state === "open" ? [cell.occupancy] : []));
+      return open.length ? [{ day: row.label, share: open.reduce((sum, n) => sum + n, 0) / open.length }] : [];
+    });
+    if (days.length > 1) found.push({ kind: "quiet-day", ...days.reduce((low, d) => (d.share < low.share ? d : low)) });
+  }
+  return found;
+}
+
 /** Five steps of shading, so the heatmap reads at a glance and each step can carry a legend label. */
 export function heatLevel(occupancy: number): 0 | 1 | 2 | 3 | 4 {
   if (!(occupancy > 0)) return 0;
