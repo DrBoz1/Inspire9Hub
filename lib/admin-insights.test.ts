@@ -25,7 +25,7 @@ import {
   revenueSeries,
   roomStats,
   sellableMinutes,
-  sparkPaths,
+  standouts,
   spendByConverted,
   summarise,
   toInsightBooking,
@@ -283,6 +283,34 @@ describe("when the space is busy", () => {
   });
 });
 
+describe("what stands out", () => {
+  const ROOMS = [{ id: "r1", name: "Boiler Room", sellable: true }, { id: "r2", name: "Dream Room", sellable: true }];
+  const week = book(
+    raw(mel("2026-09-15", "10:00"), mel("2026-09-15", "11:00"), { payments: [{ amount: 300, refunded_amount: null, payment_status: "paid" }] }),
+    raw(mel("2026-09-15", "10:00"), mel("2026-09-15", "13:00"), { workspace_id: "r2", payments: [{ amount: 100, refunded_amount: null, payment_status: "paid" }] }),
+  );
+
+  it("names the busiest hour, the room that earned most and the room with most free time", () => {
+    const found = standouts(roomStats(ROOMS, week, WEEK), hourHeat(week, WEEK, 2), 400);
+    expect(found.map((s) => s.kind)).toEqual(["busiest", "earner", "free-room"]);
+    expect(found[0]).toEqual({ kind: "busiest", day: "Tue", hour: 10, share: 1 });
+    expect(found[1]).toEqual({ kind: "earner", room: "Boiler Room", revenue: 300, share: 0.75 });
+    // The top earner can also be the emptiest: one dear hour against three cheap ones.
+    expect(found[2]).toMatchObject({ kind: "free-room", room: "Boiler Room" });
+  });
+
+  it("talks about days, not rooms, when there is only one room", () => {
+    const one = [ROOMS[0]];
+    const found = standouts(roomStats(one, week, WEEK), hourHeat(week.filter((b) => b.roomId === "r1"), WEEK, 1), 300);
+    expect(found).toEqual([{ kind: "busiest", day: "Tue", hour: 10, share: 1 }, { kind: "quiet-day", day: "Mon", share: 0 }]);
+  });
+
+  it("claims nothing about earnings when refunds ate them, and nothing at all when nothing was booked", () => {
+    expect(standouts(roomStats(ROOMS, week, WEEK), hourHeat(week, WEEK, 2), 0).map((s) => s.kind)).toEqual(["busiest", "free-room", "quiet-day"]);
+    expect(standouts(roomStats(ROOMS, [], WEEK), hourHeat([], WEEK, 2), 0)).toEqual([]);
+  });
+});
+
 describe("booking behaviour", () => {
   it("buckets how far ahead people book, and counts unrecorded ones as unknown", () => {
     const start = mel("2026-09-18", "10:00");
@@ -388,11 +416,7 @@ describe("chart geometry and formatting", () => {
   it("never produces NaN geometry", () => {
     expect(barPercent(5, 0)).toBe(0);
     expect(barPercent(50, 200)).toBe(25);
-    expect(sparkPaths([], 100, 40).line).toBe("");
-    expect(sparkPaths([7], 100, 40).points).toEqual([{ x: 50, y: 0 }]);
-    const flat = sparkPaths([0, 0, 0], 100, 40);
-    expect(flat.line).toBe("M0 40 L50 40 L100 40");
-    expect(flat.area).not.toContain("NaN");
+    expect(barPercent(-20, 200)).toBe(0);
   });
 
   it("picks round axis ticks that always clear the peak", () => {
@@ -405,11 +429,6 @@ describe("chart geometry and formatting", () => {
       expect(top).toBeGreaterThanOrEqual(peak);
       expect(ticks[ticks.length - 1]).toBe(top);
     }
-  });
-
-  it("draws the line against the axis top, not the data peak", () => {
-    // Peak 50 on an axis that tops out at 100 sits halfway up, not at the top.
-    expect(sparkPaths([0, 50], 100, 40, 100).points[1]).toEqual({ x: 100, y: 20 });
   });
 
   it("finds the busiest hour and counts the idle ones", () => {

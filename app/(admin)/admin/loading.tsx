@@ -22,20 +22,19 @@ export default function AdminDashboardLoading() {
     <div className="hub-page admin-dashboard hub-loading" role="status" aria-busy="true" aria-label="Loading the dashboard">
       <div className="admin-page-heading">
         <div>
-          <Skeleton className="h-2.5 w-48" />
-          <Skeleton className="mt-3 h-9 w-80 max-w-full" />
-          <Skeleton className="mt-3 h-3 w-96 max-w-full" />
+          <Skeleton className="h-10 w-80 max-w-full" />
+          <Skeleton className="mt-3 h-3.5 w-44 max-w-full" />
         </div>
-        <div className="admin-page-actions"><Skeleton className="h-10 w-36" /><Skeleton className="h-10 w-40" /></div>
+        <div className="admin-page-actions"><Skeleton className="h-11 w-44" /><Skeleton className="h-11 w-44" /></div>
       </div>
-      <div className="admin-stats">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="hub-surface admin-stat">
-            <div className="admin-stat-top"><Skeleton className="h-2.5 w-24" /><Skeleton className="h-8 w-8 rounded-[10px]" /></div>
-            <Skeleton className="h-7 w-14" />
-            <Skeleton className="h-2.5 w-28" />
+      <div className="admin-glance">
+        <Skeleton className="h-62.5 rounded-[17px]" />
+        <div className="admin-glance-side">
+          <div className="hub-surface admin-inductions"><Skeleton className="h-10 w-8" /><div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-36" /><Skeleton className="h-3 w-24" /></div></div>
+          <div className="hub-surface admin-figures">
+            {Array.from({ length: 3 }, (_, i) => <div key={i} className="admin-figure"><Skeleton className="h-3 w-16" /><Skeleton className="my-3 h-6 w-12" /><Skeleton className="h-3 w-14" /></div>)}
           </div>
-        ))}
+        </div>
       </div>
       <div className="admin-dash-grid">
         <div className="admin-dash-col">

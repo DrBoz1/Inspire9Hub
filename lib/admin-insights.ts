@@ -523,26 +523,6 @@ export function barPercent(value: number, max: number): number {
 }
 
 /**
- * SVG paths for a line in a width x height box, with the baseline at zero.
- * Pass `top` (the highest axis tick) so the line is drawn against the same scale
- * the axis labels describe, not stretched to touch the top of the box.
- */
-export function sparkPaths(values: number[], width: number, height: number, top = 0): { line: string; area: string; points: { x: number; y: number }[] } {
-  if (values.length === 0) return { line: "", area: "", points: [] };
-  const max = Math.max(0, top, ...values);
-  const min = Math.min(0, ...values);
-  const spread = max - min || 1;
-  const points = values.map((v, i) => ({
-    x: round2(values.length === 1 ? width / 2 : (i * width) / (values.length - 1)),
-    y: round2(height - ((v - min) / spread) * height),
-  }));
-  const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" ");
-  const baseline = round2(height - ((0 - min) / spread) * height);
-  const area = `${line} L${points[points.length - 1].x} ${baseline} L${points[0].x} ${baseline} Z`;
-  return { line, area, points };
-}
-
-/**
  * Round axis ticks: 0, 500, 1,000 rather than 0, 437, 874. The top tick is the
  * first round number at or above the peak, so the line never pokes out of the
  * axis. A series of all zeros still gets a usable scale.
@@ -570,6 +550,43 @@ export function heatExtremes(grid: HeatGrid): { busiest: { label: string; hour: 
     });
   }
   return { busiest, idleHours, openHours };
+}
+
+export type Standout =
+  | { kind: "busiest"; day: string; hour: number; share: number }
+  | { kind: "earner"; room: string; revenue: number; share: number }
+  | { kind: "free-room"; room: string; share: number }
+  | { kind: "quiet-day"; day: string; share: number };
+
+/**
+ * Up to three things worth saying out loud about a period, or none if nothing
+ * was booked. Comparing rooms needs more than one, so a report on a single room
+ * talks about its quietest day instead.
+ */
+export function standouts(rooms: RoomStat[], grid: HeatGrid, netRevenue: number): Standout[] {
+  const { busiest } = heatExtremes(grid);
+  if (!busiest) return [];
+  const found: Standout[] = [{ kind: "busiest", day: busiest.label, hour: busiest.hour, share: busiest.occupancy }];
+
+  if (rooms.length > 1 && netRevenue > 0) {
+    const top = rooms.reduce((best, r) => (r.revenue > best.revenue ? r : best));
+    if (top.revenue > 0) found.push({ kind: "earner", room: top.name, revenue: top.revenue, share: top.revenue / netRevenue });
+  }
+
+  const measured = rooms.flatMap((r) => (r.utilisation === null ? [] : [{ name: r.name, share: r.utilisation }]));
+  if (measured.length > 1) {
+    const freest = measured.reduce((low, r) => (r.share < low.share ? r : low));
+    found.push({ kind: "free-room", room: freest.name, share: freest.share });
+  }
+
+  if (found.length < 3) {
+    const days = grid.rows.flatMap((row) => {
+      const open = row.cells.flatMap((cell) => (cell.state === "open" ? [cell.occupancy] : []));
+      return open.length ? [{ day: row.label, share: open.reduce((sum, n) => sum + n, 0) / open.length }] : [];
+    });
+    if (days.length > 1) found.push({ kind: "quiet-day", ...days.reduce((low, d) => (d.share < low.share ? d : low)) });
+  }
+  return found;
 }
 
 /** Five steps of shading, so the heatmap reads at a glance and each step can carry a legend label. */
