@@ -55,6 +55,9 @@ export function getRefundPolicy(bookingStartISO: string, cancelledAt: Date = new
 /** Stored as a booking's cancel_reason when the hub cancels and owes everything back. Matched later, so don't reword it. */
 export const HUB_FULL_REFUND_REASON = "Cancelled by an admin with a full refund";
 
+/** The same, for a member who paid just after someone else got the slot. */
+export const SLOT_TAKEN_REASON = "Paid for after someone else had taken the slot, refunded in full";
+
 export type CancelledBooking = { start: string; cancelledAt?: string | null; cancelReason?: string | null };
 
 /**
@@ -64,8 +67,8 @@ export type CancelledBooking = { start: string; cancelledAt?: string | null; can
  * before cancelled_at was recorded can only be judged as of now.
  */
 export function refundOwed(booking: CancelledBooking): RefundPolicy {
-  if (booking.cancelReason === HUB_FULL_REFUND_REASON) {
-    return { percent: 100, label: "Full Refund", description: "The hub cancelled this booking, so all of it goes back.", color: "bg-emerald-50 text-emerald-700" };
+  if (booking.cancelReason === HUB_FULL_REFUND_REASON || booking.cancelReason === SLOT_TAKEN_REASON) {
+    return { percent: 100, label: "Full Refund", description: "The hub couldn’t go ahead with this booking, so all of it goes back.", color: "bg-emerald-50 text-emerald-700" };
   }
   const cancelledAt = booking.cancelledAt ? new Date(booking.cancelledAt) : null;
   return getRefundPolicy(booking.start, cancelledAt && !Number.isNaN(cancelledAt.getTime()) ? cancelledAt : undefined);

@@ -331,6 +331,7 @@ Add an endpoint at `https://<your-domain>/api/webhooks/stripe` and subscribe it 
 | `customer.subscription.deleted` | Memberships that have ended |
 | `invoice.paid` | Membership receipts |
 | `invoice.payment_failed` | Payment problems and retry dates |
+| `refund.failed` | A refund the bank turned down after Stripe had accepted it: marks it as still owed and emails the team |
 
 ### Plans
 

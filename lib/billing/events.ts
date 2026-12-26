@@ -6,7 +6,7 @@
  * bookings share it.
  */
 
-export type WebhookRoute = "booking-expired" | "booking-paid" | "subscription-checkout" | "subscription" | "invoice" | "ignore";
+export type WebhookRoute = "booking-expired" | "booking-paid" | "subscription-checkout" | "subscription" | "invoice" | "refund-failed" | "ignore";
 
 export const SUBSCRIPTION_EVENTS = ["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"] as const;
 export const INVOICE_EVENTS = ["invoice.paid", "invoice.payment_failed"] as const;
@@ -32,6 +32,8 @@ export function webhookRoute(eventType: string, session?: CheckoutFacts): Webhoo
   }
   if ((SUBSCRIPTION_EVENTS as readonly string[]).includes(eventType)) return "subscription";
   if ((INVOICE_EVENTS as readonly string[]).includes(eventType)) return "invoice";
+  // Stripe took the refund, then the bank turned it down, often days later.
+  if (eventType === "refund.failed") return "refund-failed";
   // Anything else Stripe sends is acknowledged and left alone. An event type we
   // don't handle must never fail, or the endpoint gets switched off.
   return "ignore";

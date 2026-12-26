@@ -41,10 +41,12 @@ describe("routing Stripe events", () => {
     }
     expect(webhookRoute("invoice.paid")).toBe("invoice");
     expect(webhookRoute("invoice.payment_failed")).toBe("invoice");
+    expect(webhookRoute("refund.failed")).toBe("refund-failed");
   });
 
   it("acknowledges anything else instead of failing", () => {
     expect(webhookRoute("charge.refunded")).toBe("ignore");
+    expect(webhookRoute("refund.updated")).toBe("ignore");
     expect(webhookRoute("invoice.finalized")).toBe("ignore");
   });
 });
