@@ -1,6 +1,7 @@
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import Form from "next/form";
 import { CalendarSearch, Search } from "lucide-react";
+import { FormPending } from "@/components/form-pending";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminSegmented } from "@/components/admin/AdminToolbar";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
@@ -48,6 +49,7 @@ export function ScheduleView({ data }: { data: ScheduleData }) {
             {data.filter !== "upcoming" && <input type="hidden" name="filter" value={data.filter} />}
             <label htmlFor="schedule-search" className="sr-only">Search bookings by member</label>
             <input id="schedule-search" type="search" name="q" defaultValue={data.q} placeholder="Search member name or email" />
+            <FormPending />
           </Form>
           <AdminSegmented
             label="Show bookings"
