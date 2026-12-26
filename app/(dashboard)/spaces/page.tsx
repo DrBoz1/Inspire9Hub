@@ -4,8 +4,7 @@ import type { WorkspaceRow } from "@/features/booking-map/adapter";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { withMemberRates } from "@/lib/billing/discount";
 import { memberDiscountPercent } from "@/lib/billing/member-discount";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import SpacesHeading from "./SpacesHeading";
 
 export const metadata: Metadata = {
   title: "Floor Plan | Inspire9 Hub",
@@ -34,13 +33,7 @@ export default async function SpacesPage() {
 
   return (
     <div className="hub-spaces-page">
-      <div className="hub-page-heading">
-        <div><p className="hub-eyebrow">The workspace · Level 1</p>
-          <h1>Find your space<span className="hub-red">.</span></h1>
-          <p>A place for every kind of work. Pick a space to make it yours.</p>
-        </div>
-        <Link href="/bookings" className="hub-text-link">My bookings <ArrowUpRight size={16} /></Link>
-      </div>
+      <SpacesHeading />
 
       {/* The map fills the remaining member-area height, including on mobile. */}
       <div className="hub-spaces-map">
