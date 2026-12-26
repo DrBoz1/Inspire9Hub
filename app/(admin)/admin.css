@@ -547,6 +547,10 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 .admin-week:not(:has(li > [data-pending])) li[data-when="today"] > a[aria-current], .admin-week li[data-when="today"] > a[data-pending] { --fill: #e31e24; --name: #c4161c; }
 .dark .admin-week:not(:has(li > [data-pending])) li[data-when="today"] > a[aria-current], .dark .admin-week li[data-when="today"] > a[data-pending] { --name: #ff8a8c; }
 
+/* The shared skeleton is made for pale cards; this one sits on the dark lead. */
+.admin-week-loading { display: block; width: 28px; height: 24px; border-radius: 7px; background: var(--lead-track); }
+.admin-week-loading[data-wide] { width: 170px; height: 20px; margin: 10px 0; }
+
 /* One day: every room against the hours, or a list */
 .admin-day > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 20px 22px 14px; }
 .admin-day > header h2 { font-size: 18px; font-weight: 500; letter-spacing: -.03em; line-height: 1.35; }
