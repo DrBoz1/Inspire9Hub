@@ -795,6 +795,16 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-ring[data-quiet] circle { stroke: var(--hub-soft); }
 .admin-ring[data-quiet] circle + circle { stroke: var(--hub-muted); }
 
+/* A report panel: the title and one line of context, with no rule under them. */
+.admin-insights-panel { display: flex; flex-direction: column; }
+.admin-insights-panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px 14px; }
+.admin-insights-panel h2 { font-size: 18px; font-weight: 500; letter-spacing: -.03em; line-height: 1.35; }
+.admin-insights-panel > header p { margin-top: 2px; color: var(--hub-muted); font-size: 12.5px; line-height: 1.5; }
+.admin-insights-panel > header .hub-text-link { flex-shrink: 0; gap: 6px; padding-top: 4px; font-size: 12.5px; }
+.admin-insights-panel > .admin-insights-body { display: flex; flex: 1; flex-direction: column; padding: 4px 22px 18px; }
+.admin-insights-panel > .admin-empty { flex: 1; justify-content: center; }
+.admin-insights-panel > .admin-empty p { font-size: 12.5px; }
+
 /* What stands out: up to three plain sentences drawn from the figures around them. */
 .admin-tint-icon { display: grid; flex-shrink: 0; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--hub-soft); color: var(--hub-muted); }
 .admin-tint-icon[data-tone="red"] { background: color-mix(in srgb, var(--hub-red) 11%, transparent); color: var(--hub-red); }
@@ -805,24 +815,24 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-standouts strong { display: block; font-size: 13.5px; font-weight: 500; line-height: 1.45; }
 .admin-standouts small { display: block; margin-top: 1px; color: var(--hub-muted); font-size: 12.5px; line-height: 1.5; }
 
-/* Heatmap: weekday x hour, 2px surface gap between cells. */
-.admin-heat { position: relative; }
-.admin-heat-grid { display: grid; gap: 2px; }
+/* Heatmap: weekday x hour, with a clear surface gap between cells. */
+.admin-heat { position: relative; flex: 1; }
+.admin-heat-grid { display: grid; gap: 4px; }
 .admin-heat-row { display: contents; }
-.admin-heat-hour { overflow: visible; padding-bottom: 4px; color: var(--hub-muted); font-size: 9px; white-space: nowrap; }
-.admin-heat-day { align-self: center; color: var(--hub-muted); font-size: 10px; }
-.admin-heat-cell { height: 22px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--hub-line); }
+.admin-heat-hour { overflow: visible; padding-bottom: 6px; color: var(--hub-muted); font-size: 11.5px; white-space: nowrap; }
+.admin-heat-day { align-self: center; color: var(--hub-muted); font-size: 12px; }
+.admin-heat-cell { height: 32px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--hub-line); }
 .admin-heat-cell[data-state="open"] { background: var(--hub-soft); box-shadow: none; }
 .admin-heat-cell[data-level="1"] { background: var(--heat-1); }
 .admin-heat-cell[data-level="2"] { background: var(--heat-2); }
 .admin-heat-cell[data-level="3"] { background: var(--heat-3); }
 .admin-heat-cell[data-level="4"] { background: var(--heat-4); }
 .admin-heat-grid .admin-heat-cell:hover, .admin-heat-grid .admin-heat-cell:focus-visible { outline: 2px solid var(--hub-ink); outline-offset: 1px; }
-.admin-heat-tip { position: absolute; z-index: 2; padding: 7px 10px; border: 1px solid var(--hub-line); border-radius: 9px; background: var(--hub-paper); box-shadow: 0 10px 24px -16px #2a1f1f55; font-size: 11px; pointer-events: none; transform: translate(-50%, calc(-100% - 8px)); white-space: nowrap; }
+.admin-heat-tip { position: absolute; z-index: 2; padding: 7px 10px; border: 1px solid var(--hub-line); border-radius: 9px; background: var(--hub-paper); box-shadow: 0 10px 24px -16px #2a1f1f55; font-size: 12.5px; pointer-events: none; transform: translate(-50%, calc(-100% - 8px)); white-space: nowrap; }
 .admin-heat-tip[data-side="start"] { transform: translate(-14px, calc(-100% - 8px)); }
 .admin-heat-tip[data-side="end"] { transform: translate(calc(-100% + 14px), calc(-100% - 8px)); }
-.admin-heat-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 14px; color: var(--hub-muted); font-size: 9px; }
-.admin-heat-legend .admin-heat-cell { width: 16px; height: 12px; }
+.admin-heat-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 16px; color: var(--hub-muted); font-size: 12px; }
+.admin-heat-legend .admin-heat-cell { width: 18px; height: 14px; border-radius: 4px; }
 .admin-heat-legend span { margin: 0 4px; }
 .admin-heat-legend span:first-child { margin-left: 0; }
 
@@ -841,14 +851,14 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-meter span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--hub-red); }
 
 /* The table twin under each chart. */
-.admin-table-view { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--hub-line); }
-.admin-table-view summary { width: fit-content; color: var(--hub-muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.admin-table-view { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hub-line); }
+.admin-table-view summary { width: fit-content; color: var(--hub-muted); font-size: 12px; cursor: pointer; }
 .admin-table-view summary:hover { color: var(--hub-ink); }
 .admin-table-view summary:focus-visible { border-radius: 4px; outline: 2px solid var(--hub-red); outline-offset: 3px; }
 .admin-table-view-body { max-height: 320px; margin-top: 10px; overflow: auto; }
-.admin-mini-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.admin-mini-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .admin-mini-table :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--hub-line); text-align: left; white-space: nowrap; }
-.admin-mini-table thead th { position: sticky; top: 0; background: var(--hub-paper); color: var(--hub-muted); font-size: 9px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+.admin-mini-table thead th { position: sticky; top: 0; background: var(--hub-paper); color: var(--hub-muted); font-size: 11.5px; font-weight: 500; }
 .admin-mini-table tbody th { font-weight: 500; }
 .admin-mini-table td { font-variant-numeric: tabular-nums; }
 
@@ -862,7 +872,6 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 @media (max-width: 650px) {
   .admin-insights-body { padding: 16px 16px 18px; }
   .admin-barlist li { grid-template-columns: minmax(6.5em, auto) minmax(0, 1fr) minmax(3em, auto); gap: 10px; }
-  .admin-heat-cell { height: 18px; }
 }
 
 @media (max-width: 767px) {
@@ -872,6 +881,10 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
   .admin-tile > .admin-ring { display: block; }
   .admin-tile > .admin-tile-people { display: grid; }
   .admin-revenue { padding: 20px 18px 14px; }
+  .admin-insights-panel > header { padding: 18px 18px 12px; }
+  .admin-insights-panel > .admin-insights-body { padding-inline: 18px; }
+  .admin-heat-grid { gap: 2px; }
+  .admin-heat-cell { height: 26px; border-radius: 5px; }
   .admin-revenue-top > div > strong { font-size: 38px; }
   .admin-bars { grid-template-columns: 38px minmax(0, 1fr); column-gap: 8px; }
   .admin-bar { padding: 0 1px; }

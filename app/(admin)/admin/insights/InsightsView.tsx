@@ -142,6 +142,18 @@ export function InsightsView({ data }: { data: InsightsData }) {
   );
 }
 
+function Panel({ id, title, lede, action, className = "", children }: { id: string; title: string; lede?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <section className={`hub-surface admin-panel admin-insights-panel ${className}`} aria-labelledby={id}>
+      <header>
+        <div><h2 id={id}>{title}</h2>{lede && <p>{lede}</p>}</div>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+
 function PanelHead({ id, eyebrow, title, action }: { id: string; eyebrow: string; title: string; action?: React.ReactNode }) {
   return (
     <header className="admin-panel-head">
@@ -339,19 +351,13 @@ function heatRows(grid: HeatGrid): HeatmapRow[] {
 
 function HeatPanel({ grid, sellableRooms }: { grid: HeatGrid; sellableRooms: number }) {
   const { busiest, idleHours, openHours } = heatExtremes(grid);
+  const lede = sellableRooms === 0 ? undefined : busiest ? `${idleHours} of ${openHours} open hours in the week sold nothing` : "Nothing was booked in this period";
   return (
-    <section className="hub-surface admin-panel admin-insights-heat" aria-labelledby="heat-title">
-      <PanelHead id="heat-title" eyebrow="Busy hours" title="When the space is in use" />
+    <Panel id="heat-title" title="Busy hours" lede={lede}>
       {sellableRooms === 0 ? (
         <AdminEmpty icon={<Gauge size={18} />} title="Nothing to sell here">This space isn’t bookable, so it has no hours to fill.</AdminEmpty>
       ) : (
         <div className="admin-insights-body">
-          <p className="admin-insights-lede">
-            {busiest
-              ? <>Busiest: <strong>{busiest.label} {hourSpan(busiest.hour)}</strong>, {formatPercent(busiest.occupancy)} booked. </>
-              : <>Nothing was booked in this period. </>}
-            {openHours > 0 && <>{idleHours} of {openHours} open hours in the week sold nothing.</>}
-          </p>
           <Heatmap label="Share of each open hour that was booked, by weekday" hours={grid.hours.map((h) => formatTime(h * 60))} rows={heatRows(grid)} />
           <TableView label="Busy hours as a table">
             <table className="admin-mini-table">
@@ -370,7 +376,7 @@ function HeatPanel({ grid, sellableRooms }: { grid: HeatGrid; sellableRooms: num
           </TableView>
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 
