@@ -27,16 +27,11 @@ export default function Loading() {
             </div>
           ))}
         </div>
-        {["admin-insights-heat", "admin-insights-spenders", "admin-insights-rooms", "admin-insights-behaviour"].map((area) => (
-          <div key={area} className={`hub-surface admin-panel ${area}`}>
-            <div className="admin-panel-head">
-              <div>
-                <Skeleton className="h-2.5 w-16" />
-                <Skeleton className="mt-2 h-5 w-40" />
-              </div>
-            </div>
+        {["Busy hours", "Top spenders", "Spaces", "Behaviour"].map((panel) => (
+          <div key={panel} className="hub-surface admin-panel admin-insights-panel">
+            <header><Skeleton className="h-5 w-40" /></header>
             <div className="admin-insights-body">
-              <Skeleton className="h-40 w-full" />
+              <Skeleton className="h-60 w-full rounded-xl" />
             </div>
           </div>
         ))}

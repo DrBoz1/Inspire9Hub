@@ -8,7 +8,6 @@ import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { RevenueBars } from "@/components/admin/charts/RevenueBars";
 import { Ring } from "@/components/admin/charts/Ring";
 import { Heatmap, type HeatmapRow } from "@/components/admin/charts/Heatmap";
-import { BarList } from "@/components/admin/charts/BarList";
 import { TableView } from "@/components/admin/charts/TableView";
 import { Delta } from "@/components/admin/charts/Delta";
 import { formatTime } from "@/features/booking-map/booking/time";
@@ -45,7 +44,7 @@ import {
   type Standout,
 } from "@/lib/admin-insights";
 import { initialsOf } from "@/lib/member-forms";
-import { channelBreakdown, daysToWin, funnel } from "@/lib/admin-leads";
+import { channelBreakdown, daysToWin, funnel, type FunnelStep, type Lead } from "@/lib/admin-leads";
 import type { InsightsData } from "./insights-data";
 import { SpacePicker } from "./SpacePicker";
 
@@ -156,15 +155,6 @@ function Panel({ id, title, lede, action, className = "", children }: { id: stri
 /** A soft bar behind a printed number. Decorative: the number beside it carries the value. */
 function Track({ percent, quiet }: { percent: number; quiet?: boolean }) {
   return <span className="admin-track" data-quiet={quiet || undefined} aria-hidden><i style={{ width: `${percent}%` }} /></span>;
-}
-
-function PanelHead({ id, eyebrow, title, action }: { id: string; eyebrow: string; title: string; action?: React.ReactNode }) {
-  return (
-    <header className="admin-panel-head">
-      <div><p className="hub-eyebrow">{eyebrow}</p><h2 id={id}>{title}</h2></div>
-      {action}
-    </header>
-  );
 }
 
 // ─── Headline ────────────────────────────────────────────────────────────────
@@ -447,61 +437,88 @@ function BehaviourPanel({ data, cancel, scoped }: { data: InsightsData; cancel: 
 // ─── Leads ───────────────────────────────────────────────────────────────────
 
 function LeadsPanel({ data }: { data: InsightsData }) {
-  const leads = data.leads;
+  const { leads } = data;
+  const counts = leads?.length ? funnel(leads) : null;
   return (
-    <section className="hub-surface admin-panel admin-insights-leads" aria-labelledby="leads-title">
-      <PanelHead id="leads-title" eyebrow="Leads" title="From enquiry to member" action={<Link href="/admin/leads" className="hub-text-link">Leads board<ArrowUpRight size={15} aria-hidden /></Link>} />
+    <Panel
+      id="leads-title"
+      className="admin-insights-wide"
+      title="From enquiry to member"
+      lede={leads && counts ? `${leads.length} enquir${leads.length === 1 ? "y" : "ies"}, ${counts.open} still open, ${counts.lost} lost` : undefined}
+      action={<Link href="/admin/leads" className="hub-text-link">Leads board<ArrowUpRight size={15} aria-hidden /></Link>}
+    >
       {leads === null ? (
         <AdminEmpty icon={<Inbox size={18} />} title="Leads aren’t set up yet">Run add_leads.sql in Supabase, and enquiries from the website will be counted here.</AdminEmpty>
-      ) : leads.length === 0 ? (
+      ) : counts === null ? (
         <AdminEmpty icon={<Inbox size={18} />} title="No enquiries in this period">Leads from the enquiry form, or added by staff, are counted here.</AdminEmpty>
       ) : (
-        <LeadsBody data={data} leads={leads} />
+        <LeadsBody data={data} leads={leads} steps={counts.steps} winRate={counts.winRate} />
       )}
-    </section>
+    </Panel>
   );
 }
 
-function LeadsBody({ data, leads }: { data: InsightsData; leads: NonNullable<InsightsData["leads"]> }) {
-  const { steps, open, lost, winRate } = funnel(leads);
+function LeadsBody({ data, leads, steps, winRate }: { data: InsightsData; leads: Lead[]; steps: FunnelStep[]; winRate: number | null }) {
   const days = daysToWin(leads);
   const spend = spendByConverted(data.bookings, data.range, new Set(data.convertedMemberIds));
   const channels = channelBreakdown(leads, "heardVia").slice(0, 6);
+  const most = Math.max(0, ...channels.map((c) => c.leads));
   return (
-    <div className="admin-insights-body">
-      <dl className="admin-insights-figures">
-        <div><dt>Enquiries</dt><dd>{leads.length}</dd></div>
-        {/* Of closed leads, not of every enquiry: the funnel below shows the share of all enquiries, so both say which they mean. */}
-        <div><dt>Win rate, closed leads</dt><dd>{formatPercent(winRate)}</dd></div>
-        <div><dt>Days to win</dt><dd>{days === null ? "—" : days}</dd></div>
-        <div><dt>Spent by converted members</dt><dd>{formatDollars(spend.net)}</dd></div>
-      </dl>
-      <div className="admin-insights-split">
-        <div>
-          <h3 className="admin-insights-subhead">How far enquiries got</h3>
-          <BarList
-            label="How many enquiries reached each stage"
-            items={steps.map((s) => ({ key: s.stage, label: s.label, value: s.count, display: s.stage === "new" || s.fromStart === null ? `${s.count}` : `${s.count} · ${formatPercent(s.fromStart)}` }))}
-          />
-          <p className="admin-insights-caption">
-            A lead counts at every stage it reached, so one lost after a tour still counts as a tour. {open} still open, {lost} lost.
-            {spend.members > 0 && ` ${spend.members} member${spend.members === 1 ? "" : "s"} who came in as leads paid for bookings in this period.`}
-          </p>
-        </div>
-        <div>
-          <h3 className="admin-insights-subhead">How they found us</h3>
-          <table className="admin-mini-table">
-            <caption className="sr-only">Enquiries and wins by how they heard about Inspire9</caption>
-            <thead><tr><th scope="col">Channel</th><th scope="col">Enquiries</th><th scope="col">Won</th><th scope="col">Win rate</th></tr></thead>
-            <tbody>
-              {channels.map((c) => (
-                <tr key={c.key}><th scope="row">{c.label}</th><td>{c.leads}</td><td>{c.won}</td><td>{formatPercent(c.winRate)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="admin-insights-caption">Win rate counts only leads that have closed, won or lost.</p>
-        </div>
+    <div className="admin-insights-body admin-leads-report">
+      <div>
+        <Funnel steps={steps} />
+        <p className="admin-insights-caption">A lead counts at every stage it reached, so one lost after a tour still counts as a tour.</p>
+        <dl className="admin-leads-facts">
+          {/* Of closed leads, not of every enquiry: the funnel shows the share of all enquiries, so both say which they mean. */}
+          <div><dt>Win rate, closed leads</dt><dd>{formatPercent(winRate)}</dd></div>
+          <div><dt>Days to win</dt><dd>{days === null ? "—" : days}</dd></div>
+          <div><dt>Spent by {spend.members} converted member{spend.members === 1 ? "" : "s"}</dt><dd>{formatDollars(spend.net)}</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h3>How they found us</h3>
+        <table className="admin-channels">
+          <caption className="sr-only">Enquiries and wins by how they heard about Inspire9</caption>
+          <thead><tr><th scope="col">Channel</th><th scope="col">Enquiries</th><th scope="col">Won</th><th scope="col">Win rate</th></tr></thead>
+          <tbody>
+            {channels.map((c) => (
+              <tr key={c.key}>
+                <th scope="row">{c.label}<Track percent={barPercent(c.leads, most)} /></th>
+                <td>{c.leads}</td>
+                <td>{c.won}</td>
+                <td>{formatPercent(c.winRate)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="admin-insights-caption">Win rate counts only leads that have closed, won or lost.</p>
       </div>
     </div>
+  );
+}
+
+/** Half the band's height at a stage, in a box 100 tall. Never quite zero, so an empty stage still shows as a thin line. */
+const bandHalf = (count: number, most: number) => Math.max(1.4, (barPercent(count, most) / 100) * 48);
+
+/** A band that narrows from stage to stage in step with how many enquiries got there. Every count is printed below it. */
+function Funnel({ steps }: { steps: FunnelStep[] }) {
+  const most = steps[0].count;
+  return (
+    <ol className="admin-funnel" aria-label="How many enquiries reached each stage">
+      {steps.map((step, i) => {
+        const from = bandHalf(step.count, most);
+        const to = bandHalf((steps[i + 1] ?? step).count, most);
+        return (
+          <li key={step.stage} data-empty={step.count === 0 || undefined} style={{ "--step": i } as React.CSSProperties}>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+              <path d={`M0 ${50 - from}C50 ${50 - from} 50 ${50 - to} 100 ${50 - to}V${50 + to}C50 ${50 + to} 50 ${50 + from} 0 ${50 + from}Z`} />
+            </svg>
+            <strong>{step.count}</strong>
+            <span>{step.label}</span>
+            <small>{i === 0 || step.fromStart === null ? <span>Every enquiry</span> : <>{formatPercent(step.fromStart)}<span> got here</span></>}</small>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

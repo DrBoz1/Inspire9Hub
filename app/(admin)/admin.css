@@ -733,14 +733,7 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-insights-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; }
 .admin-insights-wide { grid-column: 1 / -1; }
 .admin-insights-body { padding: 18px 22px 20px; }
-.admin-insights-figures { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 18px; }
-.admin-insights-figures dt { color: var(--hub-muted); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
-.admin-insights-figures dd { margin-top: 4px; font-size: 20px; font-weight: 500; letter-spacing: -.035em; }
-.admin-insights-lede { margin-bottom: 14px; color: var(--hub-muted); font-size: 12px; line-height: 1.7; }
-.admin-insights-lede strong { color: var(--hub-ink); font-weight: 500; }
 .admin-insights-caption { color: var(--hub-muted); font-size: 12px; line-height: 1.6; }
-.admin-insights-subhead { margin-bottom: 12px; color: var(--hub-muted); font-size: 9px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
-.admin-insights-subhead ~ .admin-insights-subhead { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--hub-line); }
 .admin-num { font-variant-numeric: tabular-nums; }
 /* The change is a tinted pill, green for better and red for worse, with the sign inside it. */
 .admin-delta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; color: var(--hub-muted); font-size: 12px; }
@@ -840,14 +833,6 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-heat-legend span { margin: 0 4px; }
 .admin-heat-legend span:first-child { margin-left: 0; }
 
-/* Bars: one hue, square at the baseline, rounded at the value end, number at the tip. */
-.admin-barlist { display: grid; gap: 10px; }
-.admin-barlist li { display: grid; grid-template-columns: minmax(7.5em, auto) minmax(0, 1fr) minmax(3.5em, auto); align-items: center; gap: 12px; }
-.admin-barlist-label { color: var(--hub-muted); font-size: 11px; }
-.admin-barlist-track { height: 10px; }
-.admin-barlist-track span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--hub-red); }
-.admin-barlist-value { font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-
 /* Spaces: the shared table, roomier, with its rows filling the panel. */
 .admin-insights-rooms .admin-table-wrap { display: grid; flex: 1; }
 .admin-insights-rooms .admin-table { font-size: 13px; }
@@ -891,6 +876,27 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
   .admin-insights-wide .admin-habits > div + div { padding-top: 0; border-top: 0; }
 }
 
+/* From enquiry to member: the funnel and what came of it, beside where people heard of the hub. */
+.admin-insights-panel > .admin-leads-report { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px 44px; }
+.admin-funnel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 12px; }
+.admin-funnel li { display: flex; flex-direction: column; min-width: 0; }
+.admin-funnel svg { width: 100%; height: 128px; margin-bottom: 12px; }
+.admin-funnel path { fill: color-mix(in srgb, #e31e24 calc(38% + var(--step) * 15.5%), var(--hub-paper)); stroke: var(--hub-paper); stroke-width: 1.5; }
+.admin-funnel li[data-empty] path { fill: var(--hub-line); }
+.admin-funnel strong { font-size: 24px; font-weight: 500; letter-spacing: -.03em; line-height: 1.2; }
+.admin-funnel li[data-empty] strong { color: var(--hub-muted); }
+.admin-funnel li > span { font-size: 13px; }
+.admin-funnel small { color: var(--hub-muted); font-size: 12px; }
+.admin-leads-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.admin-leads-facts > div { display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 13px 15px; border-radius: 12px; background: var(--hub-soft); }
+.admin-leads-facts dt { color: var(--hub-muted); font-size: 12px; line-height: 1.45; }
+.admin-leads-facts dd { font-size: 20px; font-weight: 500; letter-spacing: -.03em; }
+.admin-channels { width: 100%; margin: 8px 0 12px; border-collapse: collapse; font-size: 13px; }
+.admin-channels :is(th, td) { padding: 9px 0 9px 14px; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; vertical-align: top; white-space: nowrap; }
+.admin-channels th:first-child { width: 60%; padding-left: 0; text-align: left; white-space: normal; }
+.admin-channels thead th { padding-block: 0 4px; color: var(--hub-muted); font-size: 12px; }
+.admin-channels .admin-track { height: 6px; margin-top: 7px; }
+
 /* The table twin under each chart. */
 .admin-table-view { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hub-line); }
 .admin-table-view summary { width: fit-content; color: var(--hub-muted); font-size: 12px; cursor: pointer; }
@@ -906,13 +912,13 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 @media (max-width: 1100px) {
   .admin-insights-grid { grid-template-columns: minmax(0, 1fr); }
   .admin-insights-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-insights-panel > .admin-leads-report { grid-template-columns: minmax(0, 1fr); }
   .admin-standouts li:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .admin-tile { align-items: flex-start; padding: 16px 18px; }
   .admin-tile > :is(.admin-ring, .admin-tile-people) { display: none; }
 }
 @media (max-width: 650px) {
   .admin-insights-body { padding: 16px 16px 18px; }
-  .admin-barlist li { grid-template-columns: minmax(6.5em, auto) minmax(0, 1fr) minmax(3em, auto); gap: 10px; }
 }
 
 @media (max-width: 767px) {
@@ -925,6 +931,13 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
   .admin-insights-panel > header { padding: 18px 18px 12px; }
   .admin-insights-panel > .admin-insights-body { padding-inline: 18px; }
   .admin-heat-grid { gap: 2px; }
+  .admin-funnel svg { height: 90px; }
+  .admin-funnel strong { font-size: 20px; }
+  .admin-funnel li > span { padding-right: 4px; font-size: 11px; line-height: 1.4; }
+  .admin-funnel small { font-size: 11px; }
+  .admin-funnel small span { display: none; }
+  .admin-leads-facts { grid-template-columns: minmax(0, 1fr); }
+  .admin-leads-facts > div { flex-direction: row; align-items: center; }
   .admin-heat-cell { height: 26px; border-radius: 5px; }
   .admin-revenue-top > div > strong { font-size: 38px; }
   .admin-bars { grid-template-columns: 38px minmax(0, 1fr); column-gap: 8px; }
@@ -1007,7 +1020,3 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 }
 
 /* Insights: the leads funnel, across the full width, splitting into two columns when there's room. */
-.admin-insights-leads { grid-column: 1 / -1; }
-.admin-insights-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; }
-.admin-insights-split .admin-mini-table { margin-top: -6px; }
-@container (max-width: 720px) { .admin-insights-split { grid-template-columns: minmax(0, 1fr); } }
