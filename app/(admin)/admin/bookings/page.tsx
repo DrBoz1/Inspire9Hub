@@ -4,7 +4,7 @@ import { loadSchedule } from "./bookings-data";
 
 export const metadata: Metadata = { title: "Booking schedule | Inspire9 Hub" };
 
-type SearchParams = Promise<{ filter?: string; page?: string; q?: string }>;
+type SearchParams = Promise<{ view?: string; day?: string; filter?: string; page?: string; q?: string }>;
 
 export default async function AdminBookingsPage(props: { searchParams: SearchParams }) {
   return <ScheduleView data={await loadSchedule(await props.searchParams)} />;

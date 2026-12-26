@@ -1,7 +1,9 @@
 import { calcRefundCents, refundOwed } from "@/lib/refund-policy";
-import { bookingPhase, formatLongDay, hubDateKey } from "@/lib/admin-dashboard";
+import { bookingPhase, dateTile, formatBooked, formatClock, formatLongDay, hubDateKey, roomTimelines, type DashRoom, type TimelineRoom } from "@/lib/admin-dashboard";
+import { HUB_TIMEZONE } from "@/lib/datetime";
 import { isDeskRow } from "@/lib/spaces";
-import { addDaysToKey } from "@/features/booking-map/zoned-time";
+import { addDaysToKey, isDateKey, wallClockToUtc, weekdayOfKey } from "@/features/booking-map/zoned-time";
+import { isClosed } from "@/features/booking-map/booking/time";
 
 export type ScheduleFilter = "upcoming" | "past" | "cancelled" | "all";
 
@@ -42,13 +44,23 @@ export function sanitizeSearch(raw: string | undefined) {
   return (raw ?? "").replace(/[,()%*\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 }
 
+/** The schedule opens on a day. A search, a filter or a page number only make sense in the full list. */
+export function isListView(params: { view?: string; filter?: string; q?: string }) {
+  return params.view === "list" || Boolean(sanitizeSearch(params.q)) || SCHEDULE_FILTERS.some((f) => f.value === params.filter);
+}
+
+/** The day to show: the one asked for if it's a real date, otherwise today. */
+export const scheduleDay = (param: string | undefined, today: string) => (param && isDateKey(param) ? param : today);
+
+export const dayHref = (day: string, today: string) => `/admin/bookings${day === today ? "" : `?day=${day}`}`;
+
 export function scheduleHref({ q = "", filter = usualFilter(q), page = 1 }: { filter?: ScheduleFilter; q?: string; page?: number }) {
   const params = new URLSearchParams();
   if (filter !== usualFilter(q)) params.set("filter", filter);
   if (q) params.set("q", q);
+  if (!params.size) params.set("view", "list");
   if (page > 1) params.set("page", String(page));
-  const query = params.toString();
-  return `/admin/bookings${query ? `?${query}` : ""}`;
+  return `/admin/bookings?${params}`;
 }
 
 // ─── Rows ────────────────────────────────────────────────────────────────────
@@ -202,8 +214,93 @@ export function groupByDay(rows: ScheduleRow[], now: Date) {
   return groups;
 }
 
-export type ScheduleData = {
-  now: string;
+// ─── By day ──────────────────────────────────────────────────────────────────
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** Midday in Melbourne: safely inside the day whatever daylight saving does to its edges. */
+const middayOf = (day: string) => new Date(wallClockToUtc(day, 720, HUB_TIMEZONE));
+const withYear = (day: string, today: string) => (day.slice(0, 4) === today.slice(0, 4) ? "" : ` ${day.slice(0, 4)}`);
+
+/** "Tuesday 9 February", with the year when it isn't this one. */
+export const longDay = (day: string, today: string) => `${formatLongDay(middayOf(day))}${withYear(day, today)}`;
+
+export function dayName(day: string, today: string) {
+  return day === today ? "Today" : day === addDaysToKey(today, 1) ? "Tomorrow" : day === addDaysToKey(today, -1) ? "Yesterday" : null;
+}
+
+/** The Monday to Sunday a day falls in. */
+export function weekOf(day: string) {
+  const monday = addDaysToKey(day, -((weekdayOfKey(day) + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => addDaysToKey(monday, i));
+}
+
+/** "8 to 14 February", or "29 March to 4 April" across two months. */
+export function weekTitle(day: string, today: string) {
+  const days = weekOf(day);
+  const [from, to] = [days[0], days[6]].map((key) => formatLongDay(middayOf(key)).split(" ").slice(1));
+  return `${from[1] === to[1] ? from[0] : from.join(" ")} to ${to.join(" ")}${withYear(days[6], today)}`;
+}
+
+/** Just enough of a booking to count it and say when it is. */
+export type BriefBooking = { start: string; end: string; status: string; room: string; desk: boolean };
+export type WeekDay = { key: string; weekday: string; date: number; count: number; closed: boolean; when: "past" | "today" | "later" };
+
+/** Each day of the week with how many room bookings it has. A closed day that somehow has one still opens. */
+export function weekDays(day: string, bookings: BriefBooking[], today: string): WeekDay[] {
+  const counts = new Map<string, number>();
+  for (const b of bookings) {
+    if (b.desk || b.status === "cancelled") continue;
+    const key = hubDateKey(new Date(b.start));
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return weekOf(day).map((key) => {
+    const count = counts.get(key) ?? 0;
+    return { key, weekday: dateTile(middayOf(key).toISOString()).weekday, date: Number(key.slice(8)), count, closed: isClosed(key) && count === 0, when: key === today ? "today" : key < today ? "past" : "later" };
+  });
+}
+
+/** The line under the page title: what today looks like, whichever day is open. */
+export function todayLine(today: BriefBooking[], now: Date) {
+  const rooms = today.filter((b) => !b.desk && b.status !== "cancelled").sort((a, b) => a.start.localeCompare(b.start));
+  if (!rooms.length) return "No rooms are booked today.";
+  const inUse = rooms.filter((b) => b.status === "confirmed" && bookingPhase(b, now) === "in_use").length;
+  const next = rooms.find((b) => new Date(b.start) > now);
+  return `${plural(rooms.length, "room booking")} today, ${inUse || "none"} in use right now.${next ? ` Next is ${next.room} at ${formatClock(new Date(next.start))}.` : ""}`;
+}
+
+export function daySummary(rows: ScheduleRow[], day: string) {
+  const live = rows.filter((r) => r.status !== "cancelled");
+  if (!live.length) return isClosed(day) ? "The hub is closed." : "Nothing booked. Every room is free.";
+  const passes = live.filter((r) => r.desk).length;
+  const paid = live.reduce((sum, r) => sum + (r.payment.state === "paid" ? r.payment.amount ?? 0 : 0), 0);
+  return [live.length > passes && plural(live.length - passes, "room booking"), passes && plural(passes, "day pass", "day passes"), paid && `${dollars(Math.round(paid * 100) / 100)} paid`].filter(Boolean).join(", ");
+}
+
+/**
+ * Every room against the hours of one day, booked or not and always in the same
+ * order, so the gaps answer "is it free?". It's the dashboard's timeline, read
+ * from the end of a past day or the start of a coming one.
+ */
+export function dayTimeline(rooms: DashRoom[], rows: ScheduleRow[], day: string, now: Date) {
+  const today = hubDateKey(now);
+  const clock = day === today ? now : new Date(wallClockToUtc(day, day < today ? 1439 : 0, HUB_TIMEZONE));
+  const line = roomTimelines(rooms, rows.map((r) => ({ id: r.id, workspaceId: r.roomId, room: r.room, start: r.start, end: r.end, member: r.member, status: r.status })), clock);
+  return {
+    ticks: line.ticks,
+    now: day === today ? line.now : null,
+    rooms: rooms.map((room): TimelineRoom => {
+      const booked = line.booked.find((b) => b.id === room.id);
+      if (!booked) return { ...room, status: "Free all day", inUse: false, bookings: [] };
+      return day === today ? booked : { ...booked, status: `${formatBooked(booked.bookings.reduce((sum, b) => sum + b.to - b.from, 0))} booked` };
+    }),
+  };
+}
+
+// ─── What the page is given ──────────────────────────────────────────────────
+
+export type ScheduleDay = { day: string; week: WeekDay[]; rooms: DashRoom[]; deskTotal: number; rows: ScheduleRow[] };
+
+export type ScheduleList = {
   filter: ScheduleFilter;
   q: string;
   page: number;
@@ -213,3 +310,6 @@ export type ScheduleData = {
   counts: Record<ScheduleFilter, number>;
   rows: ScheduleRow[];
 };
+
+/** One day or the full list, never both. */
+export type ScheduleData = { now: string; today: BriefBooking[]; day: ScheduleDay | null; list: ScheduleList | null };

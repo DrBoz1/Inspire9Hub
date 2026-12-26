@@ -238,6 +238,8 @@ export type TimelineKind = keyof typeof TIMELINE_KINDS;
 export type TimelineBooking = { id: string; member: string; from: number; to: number; kind: TimelineKind; left: number; width: number };
 export type TimelineRoom = { id: string; name: string; status: string; inUse: boolean; bookings: TimelineBooking[] };
 
+export type RoomTimeline = ReturnType<typeof roomTimelines>;
+
 export function roomTimelines(rooms: DashRoom[], today: DashBooking[], now: Date) {
   const todayKey = hubDateKey(now);
   const nowMinutes = minutesInHub(now);

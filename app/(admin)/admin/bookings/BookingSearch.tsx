@@ -27,6 +27,7 @@ export function BookingSearch({ q }: { q: string }) {
   return (
     <Form ref={form} action="/admin/bookings" replace scroll={false} className="admin-find" role="search">
       <Search size={16} aria-hidden />
+      <input type="hidden" name="view" value="list" />
       <label htmlFor="booking-search" className="sr-only">Find bookings by member or room</label>
       <input ref={input} id="booking-search" type="search" name="q" defaultValue={q} placeholder="Find a member or room" autoComplete="off" onChange={() => submitIn(PAUSE_MS)} />
       <button

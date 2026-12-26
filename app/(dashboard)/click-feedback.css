@@ -2,7 +2,7 @@
    forms from components/form-pending.tsx. The basics for plain links are in globals.css. */
 
 /* Pressed: down at once, back up gently. */
-:is(.hub-button, .hub-nav-link, .hub-logout, .hub-filters a, .admin-segmented > *, .admin-picker, .hub-date-choice, .hub-chat-starters button, .hub-chat-suggestions button, .admin-end-presets button, .admin-lead-steps button, .admin-find button, button.admin-reveal):active:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); transition-duration: .06s; }
+:is(.hub-button, .hub-nav-link, .hub-logout, .hub-filters a, .admin-segmented > *, .admin-picker, .hub-date-choice, .hub-chat-starters button, .hub-chat-suggestions button, .admin-end-presets button, .admin-lead-steps button, .admin-find button, button.admin-reveal, .admin-week a, .admin-day-passes button):active:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); transition-duration: .06s; }
 :is(.hub-shell, .hub-dialog, [data-slot="sheet-content"]) button:active:not(:disabled, .hub-spaces-map *) { opacity: .7; }
 
 /* Waiting: a line travels under the header, whatever was clicked. The short delay keeps quick pages from flashing. */
@@ -11,7 +11,7 @@ html:has([data-pending]) .hub-header::after { content: ""; position: absolute; i
 button[data-pending] { cursor: progress; animation: hub-waiting .7s .12s ease-in-out infinite alternate; }
 
 /* In a menu or a row of choices, the one you picked is picked straight away. */
-:is(.hub-nav-link, .admin-segmented > a, .hub-tabs > a, .hub-filters a)[data-pending] { animation: none; }
+:is(.hub-nav-link, .admin-segmented > a, .hub-tabs > a, .hub-filters a, .admin-week li > a)[data-pending] { animation: none; }
 
 .hub-nav-link { position: relative; }
 .hub-nav-link[data-pending] { background: linear-gradient(120deg, #fff, #ffffff8c); color: var(--hub-red); box-shadow: 0 2px 5px #2a1f1f08, inset 0 0 0 1px #fff; }
@@ -34,7 +34,8 @@ button[data-pending] { cursor: progress; animation: hub-waiting .7s .12s ease-in
 
 /* The results a choice is about to replace step back until the new ones arrive. */
 .admin-panel:has(> :is(.admin-toolbar, .admin-decision-tools, .admin-pagination) [data-pending]) > :not(.admin-toolbar, .admin-decision-tools, .admin-pagination),
-.admin-schedule-page:has(> .admin-schedule-bar [data-pending]) > .admin-panel,
+.admin-schedule-page:has(> .admin-schedule-bar [data-pending]) > :is(.admin-panel, .admin-week),
+.admin-schedule-page:has(> .admin-week [data-pending]) > .admin-day,
 .admin-compliance:has(> .admin-compliance-bar [data-pending]) > :not(.admin-page-heading, .admin-compliance-bar),
 .admin-insights-page:has(> .admin-insights-filters [data-pending]) > .admin-insights-grid,
 .hub-history:has(> .hub-tabs [data-pending]) > .hub-record-panel,

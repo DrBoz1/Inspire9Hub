@@ -218,7 +218,7 @@ a.admin-figure:hover { background: color-mix(in srgb, var(--hub-soft) 60%, trans
 .admin-line-booking[data-kind="in_use"] .admin-line-face { background: #fff; color: #b4161c; }
 .admin-line-booking[data-kind="upcoming"] { background: var(--hub-paper); box-shadow: 0 2px 6px -1px #2a1f1f24; color: var(--hub-ink); }
 .admin-line-booking[data-kind="upcoming"] .admin-line-face { background: var(--rose); color: var(--rose-ink); }
-.admin-line-booking[data-kind="finished"] { background: color-mix(in srgb, var(--hub-ink) 6%, transparent); color: var(--hub-muted); }
+.admin-line-booking[data-kind="finished"] { background: color-mix(in srgb, var(--hub-ink) 6%, transparent); color: color-mix(in srgb, var(--hub-muted) 78%, var(--hub-ink)); }
 .admin-line-booking[data-kind="finished"] .admin-line-face { background: color-mix(in srgb, var(--hub-ink) 8%, transparent); }
 .admin-line-booking[data-kind="pending"] { background: #fdf3e2; box-shadow: inset 0 0 0 1.5px #dcae6a; color: #77490a; }
 .admin-line-booking[data-kind="pending"] .admin-line-face { background: #f3dcb6; }
@@ -508,6 +508,57 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 .admin-schedule-bar .admin-find:focus-within { box-shadow: 0 0 0 2px var(--hub-red); }
 .dark .admin-schedule-bar .admin-find:not(:focus-within) { box-shadow: none; }
 .admin-booking-found { color: var(--hub-muted); font-size: 13px; }
+
+/* The week, on the page's lead card */
+.admin-week { margin-bottom: 20px; padding: 18px 20px 14px; border-radius: 17px; background: var(--lead); color: var(--lead-text); }
+.admin-week header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; padding-left: 6px; }
+.admin-week h2 { color: var(--lead-ink); font-size: 18px; font-weight: 500; letter-spacing: -.025em; }
+.admin-week nav { display: flex; align-items: center; gap: 6px; }
+.admin-week nav a { display: grid; place-items: center; min-height: 40px; padding: 0 14px; border-radius: 10px; color: var(--lead-ink); font-size: 13px; transition: background .15s; }
+.admin-week nav a[data-icon] { width: 40px; padding: 0; background: var(--lead-track); }
+.admin-week nav a:hover { background: var(--lead-line); }
+.hub-shell .admin-week a:focus-visible { outline-color: var(--lead-ink); outline-offset: 1px; }
+.admin-week ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.admin-week li > * { --day: transparent; --text: var(--lead-text); --name: var(--text); --number: var(--lead-ink); --track: var(--lead-track); --fill: var(--lead-later); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 10px; height: 100%; padding: 12px 14px; border-radius: 13px; background: var(--day); color: var(--text); transition: background .15s; }
+.admin-week li > a:hover { --day: var(--lead-track); }
+.admin-week li > div { --number: var(--lead-muted); }
+.admin-week li[data-when="past"] > * { --fill: var(--lead-past); }
+.admin-week li[data-when="today"] > * { --fill: var(--lead-now); --name: var(--lead-now); }
+.dark .admin-week li[data-when="today"] > * { --name: #c4161c; }
+.admin-week-name { grid-row: span 2; color: var(--name); font-size: 13px; }
+.admin-week li[data-when="today"] .admin-week-name { font-weight: 500; }
+.admin-week-name b { display: block; margin-top: 2px; color: var(--number); font-size: 28px; font-weight: 500; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.admin-week li > * > i { position: relative; display: block; justify-self: end; width: 14px; height: 34px; overflow: hidden; border-radius: 5px; background: var(--track); }
+.admin-week li > * > i > i { position: absolute; inset: auto 0 0; border-radius: 4px; background: var(--fill); }
+.admin-week li > div > i { visibility: hidden; }
+.admin-week li small { justify-self: end; margin-top: 5px; font-size: 12px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+/* The day on show is the card turned inside out. The moment another is clicked, that one is. */
+.admin-week:not(:has(li > [data-pending])) li > a[aria-current], .admin-week li > a[data-pending] { --day: var(--lead-ink); --text: color-mix(in srgb, var(--lead) 78%, var(--lead-ink)); --name: var(--text); --number: var(--lead); --track: color-mix(in srgb, var(--lead) 13%, transparent); --fill: var(--lead); }
+.admin-week:not(:has(li > [data-pending])) li[data-when="today"] > a[aria-current], .admin-week li[data-when="today"] > a[data-pending] { --fill: #e31e24; --name: #c4161c; }
+.dark .admin-week:not(:has(li > [data-pending])) li[data-when="today"] > a[aria-current], .dark .admin-week li[data-when="today"] > a[data-pending] { --name: #ff8a8c; }
+
+/* One day: every room against the hours, or a list */
+.admin-day > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 20px 22px 14px; }
+.admin-day > header h2 { font-size: 18px; font-weight: 500; letter-spacing: -.03em; line-height: 1.35; }
+:is(.admin-day > header h2, .admin-day-passes h3) > span { margin-left: 10px; color: var(--hub-muted); font-size: .8em; font-weight: 400; letter-spacing: 0; }
+.admin-day > header p { margin-top: 2px; color: var(--hub-muted); font-size: 13px; }
+.admin-day[data-look="rooms"] > :is(.admin-day-list, .admin-day-cancelled), .admin-day[data-look="list"] > .admin-day-rooms { display: none; }
+.admin-day .admin-line { padding-top: 0; }
+.admin-day .admin-line-row:last-child { padding-bottom: 14px; }
+.admin-day button.admin-line-booking { text-align: left; cursor: pointer; }
+.admin-day .admin-line-row[data-free] small { color: color-mix(in srgb, var(--hub-green) 86%, var(--hub-ink)); }
+.admin-day .admin-line-row[data-free] .admin-line-icon { background: color-mix(in srgb, var(--hub-green) 11%, transparent); color: var(--hub-green); }
+.admin-day-list > ul { padding: 0 10px 12px; }
+:is(.admin-day-passes, .admin-day-cancelled) { border-top: 1px solid var(--hub-line); }
+:is(.admin-day-passes, .admin-day-cancelled) h3 { font-size: 14px; font-weight: 500; }
+.admin-day-passes { padding: 18px 22px 20px; }
+.admin-day-passes ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.admin-day-passes button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 5px 16px 5px 6px; border-radius: 13px; background: color-mix(in srgb, var(--hub-soft) 75%, transparent); font-size: 13px; line-height: 1.4; text-align: left; cursor: pointer; transition: background .15s; }
+.admin-day-passes button:hover { background: var(--hub-soft); }
+.admin-day-passes small { display: block; color: var(--hub-muted); font-size: 12px; }
+.admin-day-cancelled { padding: 18px 10px 10px; }
+.admin-day-cancelled h3 { padding: 0 12px 4px; }
+
 .admin-schedule-page .admin-empty p { font-size: 13px; line-height: 1.6; }
 .admin-schedule-page .admin-pagination { font-size: 12.5px; }
 .admin-schedule-page .admin-pagination .hub-button { min-height: 40px; font-size: 12.5px; }
@@ -597,8 +648,29 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
   .admin-booking-price { grid-row: 1; grid-column: 2; }
   .admin-booking-row > .admin-flag { grid-row: 2 / span 2; grid-column: 2; align-self: center; min-height: 23px; padding: 0 9px; }
   .admin-booking-row > svg { grid-row: 1 / span 3; grid-column: 3; }
+  .admin-week ol { gap: 2px; }
+  .admin-week li > * { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 0; text-align: center; }
+  .admin-week-name { font-size: 12px; }
+  .admin-week-name b { font-size: 19px; }
+  .admin-week li > * > i { height: 26px; }
+  .admin-week li small { margin: 0; font-size: 11.5px; }
 }
 @media (max-width: 767px) {
+  .admin-schedule-bar > .admin-segmented { display: flex; width: 100%; }
+  .admin-schedule-bar > .admin-segmented > a { flex: 1; justify-content: center; }
+  .admin-week { padding: 14px 10px 10px; }
+  .admin-week header { padding-left: 8px; }
+  .admin-week h2 { font-size: 16px; }
+  .admin-week nav a { min-height: 44px; }
+  .admin-week nav a[data-icon] { width: 44px; }
+  /* A phone is too narrow to read the hours across, so the day is always its list. */
+  .admin-day > header { padding: 18px 18px 10px; }
+  .admin-day > header .admin-segmented, .admin-day[data-look] > .admin-day-rooms { display: none; }
+  .admin-day[data-look] > :is(.admin-day-list, .admin-day-cancelled) { display: block; }
+  .admin-day-list > ul { padding-inline: 6px; }
+  .admin-day-passes { padding: 16px 18px 18px; }
+  .admin-day-passes li { flex: 1 1 100%; }
+  .admin-day-passes button { width: 100%; }
   .admin-booking-group { padding-inline: 6px; }
   :is(.admin-booking-head, .admin-booking-body, .admin-booking-foot) { padding-inline: 20px; }
 }

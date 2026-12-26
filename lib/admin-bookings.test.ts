@@ -1,18 +1,30 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   bookingFlag,
+  dayHref,
+  dayName,
+  daySummary,
+  dayTimeline,
   dollars,
   durationLabel,
   filterConditions,
   formatMoney,
   groupByDay,
+  isListView,
+  longDay,
   refundQuote,
   sanitizeSearch,
   scheduleActions,
+  scheduleDay,
   scheduleFilter,
   scheduleHref,
   summarisePayments,
+  todayLine,
   toScheduleRow,
+  weekDays,
+  weekOf,
+  weekTitle,
+  type BriefBooking,
   type ScheduleRow,
 } from "./admin-bookings";
 
@@ -46,9 +58,10 @@ describe("filters, search and links", () => {
   });
 
   it("builds links without the defaults", () => {
-    expect(scheduleHref({})).toBe("/admin/bookings");
+    expect(scheduleHref({})).toBe("/admin/bookings?view=list");
+    expect(scheduleHref({ page: 3 })).toBe("/admin/bookings?view=list&page=3");
     expect(scheduleHref({ filter: "cancelled", q: "alex", page: 2 })).toBe("/admin/bookings?filter=cancelled&q=alex&page=2");
-    expect(scheduleHref({ filter: "upcoming", page: 1 })).toBe("/admin/bookings");
+    expect(scheduleHref({ filter: "upcoming", page: 1 })).toBe("/admin/bookings?view=list");
     expect(scheduleHref({ q: "alex" })).toBe("/admin/bookings?q=alex");
     expect(scheduleHref({ q: "alex", filter: "upcoming" })).toBe("/admin/bookings?filter=upcoming&q=alex");
   });
@@ -155,5 +168,49 @@ describe("formatting and grouping", () => {
       ["Today", "ab"], ["Tomorrow", "c"], ["Yesterday", "d"], ["Sunday 20 September", "e"], ["Tuesday 5 January 2027", "f"],
     ]);
     expect(groups[0].date).toBe("Tuesday 15 September");
+  });
+});
+
+describe("by day", () => {
+  const TODAY = "2026-09-15";
+  const brief = (o: Partial<BriefBooking> = {}): BriefBooking => ({ start: "2026-09-15T06:00:00Z", end: "2026-09-15T07:00:00Z", status: "confirmed", room: "Dream Room", desk: false, ...o });
+
+  it("opens on today unless a real day, the list or a search is asked for", () => {
+    expect([scheduleDay("2026-10-01", TODAY), scheduleDay("2026-02-30", TODAY), scheduleDay("nope", TODAY), scheduleDay(undefined, TODAY)]).toEqual(["2026-10-01", TODAY, TODAY, TODAY]);
+    expect([isListView({}), isListView({ q: " " }), isListView({ filter: "nope" })]).toEqual([false, false, false]);
+    expect([isListView({ view: "list" }), isListView({ q: "alex" }), isListView({ filter: "past" })]).toEqual([true, true, true]);
+    expect([dayHref(TODAY, TODAY), dayHref("2026-09-16", TODAY)]).toEqual(["/admin/bookings", "/admin/bookings?day=2026-09-16"]);
+  });
+
+  it("names days and weeks, with the year only when it's another one", () => {
+    expect([dayName(TODAY, TODAY), dayName("2026-09-16", TODAY), dayName("2026-09-14", TODAY), dayName("2026-09-20", TODAY)]).toEqual(["Today", "Tomorrow", "Yesterday", null]);
+    expect([longDay(TODAY, TODAY), longDay("2027-01-05", TODAY)]).toEqual(["Tuesday 15 September", "Tuesday 5 January 2027"]);
+    // Sunday belongs to the week that's ending, not the next one.
+    expect([weekOf("2026-09-20")[0], weekOf("2026-09-14")[0]]).toEqual(["2026-09-14", "2026-09-14"]);
+    expect([weekTitle(TODAY, TODAY), weekTitle("2026-10-01", TODAY), weekTitle("2027-01-05", TODAY)]).toEqual(["14 to 20 September", "28 September to 4 October", "4 to 10 January 2027"]);
+  });
+
+  it("counts room bookings by Melbourne day, leaving out desks and cancellations", () => {
+    const week = weekDays(TODAY, [brief(), brief({ desk: true }), brief({ status: "cancelled" }), brief({ status: "pending" }), brief({ start: "2026-09-15T14:30:00Z" })], TODAY); // the last is 12:30am on Wednesday
+    expect(week.map((d) => `${d.weekday} ${d.date} ${d.count} ${d.when}`)).toEqual(["Mon 14 0 past", "Tue 15 2 today", "Wed 16 1 later", "Thu 17 0 later", "Fri 18 0 later", "Sat 19 0 later", "Sun 20 0 later"]);
+    expect(week.map((d) => d.closed)).toEqual([false, false, false, false, false, false, true]);
+    expect(weekDays(TODAY, [brief({ start: "2026-09-20T02:00:00Z" })], TODAY)[6]).toMatchObject({ count: 1, closed: false });
+  });
+
+  it("sums up today and any other day", () => {
+    expect(todayLine([], NOW)).toBe("No rooms are booked today.");
+    expect(todayLine([brief(), brief({ start: "2026-09-15T04:00:00Z", end: "2026-09-15T05:00:00Z" }), brief({ desk: true })], NOW)).toBe("2 room bookings today, 1 in use right now. Next is Dream Room at 4:00 pm.");
+    expect(daySummary([row(), row({ desk: true, payment: { state: "paid", amount: 12.5, refunded: null, canRefundOnline: true } }), row({ status: "cancelled" })], "2026-09-16")).toBe("1 room booking, 1 day pass, $36.50 paid");
+    expect([daySummary([], "2026-09-16"), daySummary([], "2026-09-20")]).toEqual(["Nothing booked. Every room is free.", "The hub is closed."]);
+  });
+
+  it("lays out every room, booked or not, in the order given", () => {
+    const rooms = [{ id: "r2", name: "Pool Room" }, { id: "r1", name: "Dream Room" }];
+    const tomorrow = dayTimeline(rooms, [row()], "2026-09-16", NOW);
+    expect(tomorrow.rooms.map((r) => `${r.name}: ${r.status}`)).toEqual(["Pool Room: Free all day", "Dream Room: 2 h booked"]);
+    expect(tomorrow.rooms[1].bookings[0]).toMatchObject({ id: "b1", kind: "upcoming", from: 600, to: 720 });
+    expect(tomorrow.now).toBeNull();
+    expect(dayTimeline(rooms, [row({ start: "2026-09-14T00:00:00Z", end: "2026-09-14T02:00:00Z" })], "2026-09-14", NOW).rooms[1].bookings[0].kind).toBe("finished");
+    expect(dayTimeline(rooms, [], TODAY, NOW).now?.minutes).toBe(870);
   });
 });

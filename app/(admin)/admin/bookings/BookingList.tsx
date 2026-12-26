@@ -3,7 +3,7 @@ import Link from "@/components/hub-link";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminSegmented } from "@/components/admin/AdminToolbar";
-import { SCHEDULE_FILTERS, SCHEDULE_PAGE_SIZE, groupByDay, scheduleHref, type ScheduleData, type ScheduleFilter } from "@/lib/admin-bookings";
+import { SCHEDULE_FILTERS, SCHEDULE_PAGE_SIZE, groupByDay, scheduleHref, type ScheduleFilter, type ScheduleList } from "@/lib/admin-bookings";
 import { BookingRow } from "./BookingRow";
 
 const EMPTY: Record<ScheduleFilter, [string, string]> = {
@@ -14,9 +14,8 @@ const EMPTY: Record<ScheduleFilter, [string, string]> = {
 };
 
 /** Every booking, grouped by day. */
-export function BookingList({ data }: { data: ScheduleData }) {
+export function BookingList({ data, now }: { data: ScheduleList; now: Date }) {
   const { filter, q, page } = data;
-  const now = new Date(data.now);
   const pastTheEnd = page > 1 && data.rows.length === 0;
   const [title, text] = pastTheEnd
     ? ["Nothing on this page", "There aren’t that many bookings."]
