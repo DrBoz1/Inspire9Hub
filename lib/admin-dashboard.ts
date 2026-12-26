@@ -1,5 +1,5 @@
 import { HUB_TIMEZONE } from "@/lib/datetime";
-import { DAY_END, DAY_START } from "@/features/booking-map/booking/time";
+import { DAY_END, DAY_START, formatTime } from "@/features/booking-map/booking/time";
 
 export type DashBooking = {
   id: string;
@@ -193,15 +193,10 @@ export function oldestWaitingHint(pending: DashPending[], todayKey: string) {
 
 /** The widest day the floor plan ever draws, so no booking falls off the edge. */
 export const TIMELINE = { start: DAY_START, end: DAY_END };
-export const TIMELINE_TICKS = [9 * 60, 12 * 60, 15 * 60, 18 * 60];
+/** The hours the room timeline shows on a usual day. It stretches when something is booked outside them. */
+const USUAL_DAY = { start: 8 * 60, end: 18 * 60 };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
-const clampToTimeline = (minutes: number) => Math.min(TIMELINE.end, Math.max(TIMELINE.start, minutes));
-
-export function timelinePercent(minutes: number) {
-  return round2(((clampToTimeline(minutes) - TIMELINE.start) / (TIMELINE.end - TIMELINE.start)) * 100);
-}
-
 function minutesToday(b: DashBooking, todayKey: string) {
   const start = new Date(b.start);
   const end = new Date(b.end);
@@ -237,26 +232,55 @@ export function formatBooked(minutes: number) {
   return `${Number((minutes / 60).toFixed(1))} h`;
 }
 
-export function roomTimelines(rooms: DashRoom[], today: DashBooking[], now: Date, limit = 8) {
-  const todayKey = hubDateKey(now);
-  const rows = rooms.map((room) => {
-    const mine = today.filter((b) => b.workspaceId === room.id);
-    let bookedMinutes = 0;
-    const segments = mine.flatMap((b) => {
-      const { from, to } = minutesToday(b, todayKey);
-      if (b.status === "confirmed") bookedMinutes += to - from;
-      const left = timelinePercent(from);
-      // From raw minutes, so rounding the two ends doesn't shave the width.
-      const width = round2(((clampToTimeline(to) - clampToTimeline(from)) / (TIMELINE.end - TIMELINE.start)) * 100);
-      if (width <= 0) return [];
-      return [{ id: b.id, left, width, phase: bookingPhase(b, now), status: b.status, label: `${formatRange(b.start, b.end)}, ${b.member}${b.status === "pending" ? " (awaiting payment)" : ""}` }];
-    });
-    const inUse = mine.some((b) => b.status === "confirmed" && bookingPhase(b, now) === "in_use");
-    return { id: room.id, name: room.name, segments, bookedMinutes, inUse, count: mine.length };
-  });
-  rows.sort((a, b) => Number(b.count > 0) - Number(a.count > 0) || a.name.localeCompare(b.name));
+export const TIMELINE_KINDS = { in_use: "In use", upcoming: "Booked", pending: "Awaiting payment", finished: "Finished" } as const;
+export type TimelineKind = keyof typeof TIMELINE_KINDS;
+/** `from` and `to` are minutes into the hub's day; `left` and `width` are percentages of the hours shown. */
+export type TimelineBooking = { id: string; member: string; from: number; to: number; kind: TimelineKind; left: number; width: number };
+export type TimelineRoom = { id: string; name: string; status: string; inUse: boolean; bookings: TimelineBooking[] };
 
+export function roomTimelines(rooms: DashRoom[], today: DashBooking[], now: Date) {
+  const todayKey = hubDateKey(now);
   const nowMinutes = minutesInHub(now);
-  const nowPct = nowMinutes >= TIMELINE.start && nowMinutes <= TIMELINE.end ? timelinePercent(nowMinutes) : null;
-  return { rows: rows.slice(0, limit), hidden: Math.max(0, rows.length - limit), nowPct };
+  const listed = new Set(rooms.map((r) => r.id));
+  const bookings = today
+    .filter((b) => b.workspaceId !== null && listed.has(b.workspaceId))
+    .map((b) => ({ ...b, ...minutesToday(b, todayKey), kind: (b.status === "pending" ? "pending" : bookingPhase(b, now)) as TimelineKind }))
+    .filter((b) => b.to > b.from && b.to > TIMELINE.start && b.from < TIMELINE.end)
+    .sort((a, b) => a.from - b.from);
+
+  const start = Math.max(TIMELINE.start, Math.min(USUAL_DAY.start, ...bookings.map((b) => Math.floor(b.from / 60) * 60)));
+  const end = Math.min(TIMELINE.end, Math.max(USUAL_DAY.end, ...bookings.map((b) => Math.ceil(b.to / 60) * 60)));
+  const clamp = (minutes: number) => Math.min(end, Math.max(start, minutes));
+  const share = (minutes: number) => round2((minutes / (end - start)) * 100);
+
+  const rows = rooms.map((room) => {
+    const mine = bookings.filter((b) => b.workspaceId === room.id);
+    const current = mine.find((b) => b.from <= nowMinutes && b.to > nowMinutes);
+    const next = mine.find((b) => b.from > nowMinutes);
+    // Back-to-back bookings read as one stretch: the room isn't free in between.
+    let until = current?.to ?? 0;
+    for (const b of mine) if (current && b.status === current.status && b.from <= until && b.to > until) until = b.to;
+    return {
+      id: room.id,
+      name: room.name,
+      inUse: current?.kind === "in_use",
+      busy: Boolean(current),
+      status: current ? `${current.kind === "in_use" ? "In use" : "Held"} until ${formatTime(until)}` : next ? `Free until ${formatTime(next.from)}` : "Free from now on",
+      // Busy rooms first, then by whichever changes soonest.
+      order: current ? until : next ? 1440 + next.from : 2880,
+      bookings: mine.map((b) => ({ id: b.id, member: b.member, from: b.from, to: b.to, kind: b.kind, left: share(clamp(b.from) - start), width: share(clamp(b.to) - clamp(b.from)) })),
+    };
+  });
+
+  return {
+    ticks: Array.from({ length: (end - start) / 60 + 1 }, (_, i) => ({ minutes: start + i * 60, left: share(i * 60) })),
+    now: nowMinutes >= start && nowMinutes <= end ? { minutes: nowMinutes, left: share(nowMinutes - start) } : null,
+    booked: rows
+      .filter((r) => r.bookings.length > 0)
+      .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+      .map(({ id, name, status, inUse, bookings: list }): TimelineRoom => ({ id, name, status, inUse, bookings: list })),
+    free: rows.filter((r) => r.bookings.length === 0).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
+    inUse: rows.filter((r) => r.inUse).length,
+    freeNow: rows.filter((r) => !r.busy).length,
+  };
 }

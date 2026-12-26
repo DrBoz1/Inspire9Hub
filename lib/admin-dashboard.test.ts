@@ -93,34 +93,46 @@ describe("today's bookings", () => {
 describe("room timeline", () => {
   const rooms = [{ id: "boiler", name: "Boiler Room" }, { id: "dream", name: "Dream Room" }, { id: "phone", name: "Phone Booth" }];
 
-  it("places bookings on the 7am–9pm track", () => {
-    const { rows } = roomTimelines(rooms, [booking("a", "dream", "09:00", "11:00")], NOW);
-    // 9am is 2 hours into a 14 hour window.
-    expect(rows[0].segments[0]).toMatchObject({ left: 14.29, width: 14.29, phase: "finished" });
-    expect(rows[0].bookedMinutes).toBe(120);
+  it("shows 8am to 6pm, and places bookings along it", () => {
+    const { ticks, booked } = roomTimelines(rooms, [booking("a", "dream", "09:00", "11:00")], NOW);
+    expect([ticks[0].minutes, ticks.at(-1)?.minutes]).toEqual([8 * 60, 18 * 60]);
+    expect(booked[0].bookings[0]).toMatchObject({ left: 10, width: 20, kind: "finished", from: 540, to: 660 });
   });
 
-  it("puts rooms with bookings first, then by name", () => {
-    const { rows } = roomTimelines(rooms, [booking("a", "dream", "09:00", "11:00")], NOW);
-    expect(rows.map((r) => r.name)).toEqual(["Dream Room", "Boiler Room", "Phone Booth"]);
+  it("stretches for an early or late booking, but not past opening hours", () => {
+    const { ticks } = roomTimelines(rooms, [booking("a", "dream", "07:30", "09:00"), booking("b", "dream", "19:00", "22:30")], NOW);
+    expect([ticks[0].minutes, ticks.at(-1)?.minutes]).toEqual([7 * 60, 21 * 60]);
   });
 
-  it("clips a booking that started yesterday, and leaves unpaid ones out of the hours", () => {
+  it("puts rooms in use first, then whichever is booked soonest, and lists free rooms apart", () => {
+    const more = [...rooms, { id: "attic", name: "Attic" }];
+    const { booked, free, inUse, freeNow } = roomTimelines(more, [booking("a", "boiler", "16:00", "17:00"), booking("b", "phone", "15:00", "16:00"), booking("c", "dream", "14:00", "15:00")], NOW);
+    expect(booked.map((r) => r.name)).toEqual(["Dream Room", "Phone Booth", "Boiler Room"]);
+    expect(free.map((r) => r.name)).toEqual(["Attic"]);
+    expect({ inUse, freeNow }).toEqual({ inUse: 1, freeNow: 3 });
+  });
+
+  it("says when each room changes hands", () => {
+    const status = (...list: DashBooking[]) => roomTimelines(rooms, list, NOW).booked[0].status;
+    expect(status(booking("a", "dream", "14:00", "15:00"))).toBe("In use until 3pm");
+    expect(status(booking("a", "dream", "14:00", "15:00"), booking("b", "dream", "15:00", "16:30"))).toBe("In use until 4:30pm");
+    expect(status(booking("a", "dream", "14:00", "15:00"), booking("b", "dream", "15:00", "16:00", "pending"))).toBe("In use until 3pm");
+    expect(status(booking("a", "dream", "14:00", "15:00", "pending"))).toBe("Held until 3pm");
+    expect(status(booking("a", "dream", "16:00", "17:00"))).toBe("Free until 4pm");
+    expect(status(booking("a", "dream", "09:00", "10:00"))).toBe("Free from now on");
+  });
+
+  it("clips a booking that started yesterday, and skips spaces that aren't rooms", () => {
     const overnight = { ...booking("x", "boiler", "22:00", "23:59", "confirmed", 14), end: melb("08:00").toISOString() };
-    const { rows } = roomTimelines(rooms, [overnight, booking("p", "boiler", "10:00", "11:00", "pending")], NOW);
-    const boiler = rows.find((r) => r.id === "boiler")!;
-    expect(boiler.segments[0]).toMatchObject({ left: 0, width: 7.14 });
-    expect(boiler.bookedMinutes).toBe(480);
+    const { booked, ticks } = roomTimelines(rooms, [overnight, booking("d", "desk-4", "10:00", "11:00")], NOW);
+    expect(ticks[0].minutes).toBe(7 * 60);
+    expect(booked.map((r) => r.id)).toEqual(["boiler"]);
+    expect(booked[0].bookings[0]).toMatchObject({ left: 0, width: 9.09 });
   });
 
-  it("marks now, and only within the day", () => {
-    expect(roomTimelines(rooms, [], NOW).nowPct).toBe(53.57);
-    expect(roomTimelines(rooms, [], melb("22:30")).nowPct).toBeNull();
-  });
-
-  it("caps the list", () => {
-    const many = Array.from({ length: 11 }, (_, i) => ({ id: `r${i}`, name: `Room ${i}` }));
-    expect(roomTimelines(many, [], NOW, 8)).toMatchObject({ hidden: 3 });
+  it("marks now, and only within the hours shown", () => {
+    expect(roomTimelines(rooms, [], NOW).now).toEqual({ minutes: 870, left: 65 });
+    expect(roomTimelines(rooms, [], melb("22:30")).now).toBeNull();
   });
 
   it("formats booked time", () => {
