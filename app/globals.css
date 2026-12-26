@@ -84,37 +84,37 @@
 }
 
 .dark {
-  --background: oklch(0.18 0.022 261);
-  --foreground: oklch(0.96 0.005 261);
-  --card: oklch(0.225 0.025 261);
-  --card-foreground: oklch(0.96 0.005 261);
-  --popover: oklch(0.225 0.025 261);
-  --popover-foreground: oklch(0.96 0.005 261);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #141312;
+  --foreground: #f3efed;
+  --card: #252221;
+  --card-foreground: #f3efed;
+  --popover: #35312f;
+  --popover-foreground: #f3efed;
+  --primary: #f3efed;
+  --primary-foreground: #1f1d1d;
+  --secondary: #35312f;
+  --secondary-foreground: #f3efed;
+  --muted: #35312f;
+  --muted-foreground: #aea6a2;
+  --accent: #4a4442;
+  --accent-foreground: #f3efed;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: #383331;
+  --input: #4a4442;
+  --ring: #aea6a2;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #1c1a19;
+  --sidebar-foreground: #f3efed;
+  --sidebar-primary: #e31e24;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #35312f;
+  --sidebar-accent-foreground: #f3efed;
+  --sidebar-border: #383331;
+  --sidebar-ring: #aea6a2;
 }
 
 @layer base {
@@ -153,13 +153,13 @@
    Note: this only targets plain utilities; `dark:*` variants are separate
    class names and remain untouched. */
 .dark {
-  --dk-surface: oklch(0.225 0.025 261);
-  --dk-surface-deep: oklch(0.18 0.022 261);
-  --dk-surface-raised: oklch(0.27 0.025 261);
-  --dk-line: oklch(0.31 0.02 261);
-  --dk-ink-hi: oklch(0.96 0.005 261);
-  --dk-ink-mid: oklch(0.84 0.01 261);
-  --dk-ink-low: oklch(0.68 0.015 261);
+  --dk-surface: #252221;
+  --dk-surface-deep: #141312;
+  --dk-surface-raised: #35312f;
+  --dk-line: #383331;
+  --dk-ink-hi: #f3efed;
+  --dk-ink-mid: #d6d0cd;
+  --dk-ink-low: #aea6a2;
 }
 
 .dark .bg-white {

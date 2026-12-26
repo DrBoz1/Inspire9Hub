@@ -25,9 +25,9 @@
   font-family: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 /* The theme provider sets .dark on <html>; without it, follow the browser. */
-.dark .fallback { --hub-bg: #141313; --hub-paper: #1e1c1c; --hub-ink: #f1edeb; --hub-muted: #a8a19e; --hub-line: #34302f; --hub-soft: #2a2726; --hub-red: #ff5a5f; background: radial-gradient(ellipse at 0 0, #2a2020 0, transparent 45%), var(--hub-bg); }
+.dark .fallback { --hub-bg: #141312; --hub-paper: #252221; --hub-ink: #f3efed; --hub-muted: #aea6a2; --hub-line: #383331; --hub-soft: #35312f; --hub-red: #ff6c6f; background: var(--hub-bg); }
 @media (prefers-color-scheme: dark) {
-  html:not(.light) .fallback { --hub-bg: #141313; --hub-paper: #1e1c1c; --hub-ink: #f1edeb; --hub-muted: #a8a19e; --hub-line: #34302f; --hub-soft: #2a2726; --hub-red: #ff5a5f; background: radial-gradient(ellipse at 0 0, #2a2020 0, transparent 45%), var(--hub-bg); }
+  html:not(.light) .fallback { --hub-bg: #141312; --hub-paper: #252221; --hub-ink: #f3efed; --hub-muted: #aea6a2; --hub-line: #383331; --hub-soft: #35312f; --hub-red: #ff6c6f; background: var(--hub-bg); }
 }
 
 .fallback-card { width: 100%; max-width: 430px; padding: 34px; border: 1px solid var(--hub-line); border-radius: 17px; background: var(--hub-paper); }
