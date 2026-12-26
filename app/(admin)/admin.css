@@ -731,7 +731,7 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-insights-note[data-tone="warning"] { background: color-mix(in srgb, var(--hub-amber) 12%, var(--hub-paper)); }
 .admin-insights-note svg { flex-shrink: 0; margin-top: 2px; color: var(--hub-muted); }
 .admin-insights-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; }
-.admin-insights-rooms { grid-column: 1 / -1; }
+.admin-insights-wide { grid-column: 1 / -1; }
 .admin-insights-body { padding: 18px 22px 20px; }
 .admin-insights-figures { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 18px; }
 .admin-insights-figures dt { color: var(--hub-muted); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
@@ -848,11 +848,27 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-barlist-track span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--hub-red); }
 .admin-barlist-value { font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 
-/* Inline meter: the unfilled track is a lighter step of the same red. */
-.admin-meter-cell { display: inline-flex; align-items: center; gap: 10px; }
-.admin-meter { display: block; flex-shrink: 0; width: 88px; height: 8px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--hub-red) 14%, var(--hub-paper)); }
-.admin-meter[data-empty] { background: var(--hub-soft); }
-.admin-meter span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--hub-red); }
+/* Spaces: the shared table, roomier, with its rows filling the panel. */
+.admin-insights-rooms .admin-table-wrap { display: grid; flex: 1; }
+.admin-insights-rooms .admin-table { font-size: 13px; }
+.admin-insights-rooms .admin-table :is(th, td) { padding-inline: 12px; }
+.admin-insights-rooms .admin-table :is(th, td):first-child { padding-left: 22px; }
+.admin-insights-rooms .admin-table :is(th, td):last-child { padding-right: 22px; }
+.admin-insights-rooms .admin-table th { font-size: 12px; letter-spacing: 0; text-transform: none; }
+.admin-space-cell { display: inline-flex; align-items: center; gap: 12px; }
+.admin-meter-cell { display: flex; align-items: center; gap: 12px; }
+.admin-meter-cell .admin-track { flex: 1; min-width: 84px; height: 10px; }
+.admin-meter-cell .admin-num { min-width: 2.6em; font-weight: 500; }
+@container (max-width: 640px) {
+  .admin-insights-rooms .admin-table tr { grid-template-columns: repeat(2, minmax(0, auto)) 1fr; gap: 12px 20px; }
+  .admin-insights-rooms .admin-table td, .admin-insights-rooms .admin-table td:is(:first-child, :last-child) { padding: 0; }
+  .admin-insights-rooms .admin-table td::before { display: none; }
+  .admin-insights-rooms .admin-table td[data-primary] { grid-row: 1; grid-column: 1 / 3; font-size: 14px; }
+  .admin-insights-rooms .admin-table td[data-align="end"] { grid-row: 1; grid-column: 3; align-self: center; font-size: 14px; font-weight: 500; text-align: right; }
+  .admin-insights-rooms .admin-table td[data-label="Time booked"] { grid-row: 2; grid-column: 1 / -1; }
+  .admin-insights-rooms .admin-table td:is([data-label="Hours"], [data-label="Bookings"]) { color: var(--hub-muted); font-size: 12.5px; }
+  .admin-insights-rooms .admin-num[data-unit]::after { content: attr(data-unit); }
+}
 
 /* The table twin under each chart. */
 .admin-table-view { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hub-line); }

@@ -9,7 +9,6 @@ import { RevenueBars } from "@/components/admin/charts/RevenueBars";
 import { Ring } from "@/components/admin/charts/Ring";
 import { Heatmap, type HeatmapRow } from "@/components/admin/charts/Heatmap";
 import { BarList } from "@/components/admin/charts/BarList";
-import { Meter } from "@/components/admin/charts/Meter";
 import { TableView } from "@/components/admin/charts/TableView";
 import { Delta } from "@/components/admin/charts/Delta";
 import { formatTime } from "@/features/booking-map/booking/time";
@@ -302,37 +301,36 @@ function SpendersPanel({ spenders }: { spenders: Spender[] }) {
 
 function RoomsPanel({ rooms, scoped }: { rooms: RoomStat[]; scoped: boolean }) {
   return (
-    <section className="hub-surface admin-panel admin-insights-rooms" aria-labelledby="rooms-title">
-      <PanelHead
-        id="rooms-title"
-        eyebrow="Spaces"
-        title={scoped ? "How this space is used" : "How each space is used"}
-        action={<Link href="/admin/rooms" className="hub-text-link">Manage spaces<ArrowUpRight size={15} aria-hidden /></Link>}
-      />
+    <Panel
+      id="rooms-title"
+      className={`admin-insights-rooms ${scoped ? "admin-insights-wide" : ""}`}
+      title={scoped ? "How this space is used" : "How each space is used"}
+      action={<Link href="/admin/rooms" className="hub-text-link">Manage spaces<ArrowUpRight size={15} aria-hidden /></Link>}
+    >
       <AdminDataTable<RoomStat>
         caption="Use of each space in this period, busiest first"
         rows={rooms}
         rowKey={(r) => r.id}
         empty={<AdminEmpty icon={<DoorOpen size={18} />} title="No spaces to report on">Add rooms in Space management and they’ll appear here.</AdminEmpty>}
         columns={[
-          { key: "space", header: "Space", primary: true, cell: (r) => <>{r.name}{!r.sellable && <span className="admin-cell-sub">Not bookable now</span>}</> },
+          { key: "space", header: "Space", primary: true, cell: (r) => <span className="admin-space-cell"><span className="admin-tint-icon" aria-hidden><DoorOpen size={17} strokeWidth={1.7} /></span><span>{r.name}{!r.sellable && <span className="admin-cell-sub">Not bookable now</span>}</span></span> },
           {
             key: "use",
-            header: "Utilisation",
+            header: "Time booked",
             cell: (r) => (
               <span className="admin-meter-cell">
-                <Meter fraction={r.utilisation} />
+                <Track percent={(r.utilisation ?? 0) * 100} />
                 <span className="admin-num">{formatPercent(r.utilisation)}</span>
               </span>
             ),
           },
-          { key: "hours", header: "Booked", cell: (r) => <span className="admin-num">{formatHours(r.bookedMinutes)}</span> },
-          { key: "count", header: "Bookings", cell: (r) => <span className="admin-num">{r.bookings}</span> },
+          { key: "hours", header: "Hours", cell: (r) => <span className="admin-num" data-unit=" booked">{formatHours(r.bookedMinutes)}</span> },
+          { key: "count", header: "Bookings", cell: (r) => <span className="admin-num" data-unit={r.bookings === 1 ? " booking" : " bookings"}>{r.bookings}</span> },
           { key: "cancelled", header: "Cancelled", hideOnMobile: true, cell: (r) => <span className="admin-num">{r.cancelled}</span> },
-          { key: "revenue", header: "Revenue", align: "end", cell: (r) => <span className="admin-num">{formatCents(r.revenue)}</span> },
+          { key: "revenue", header: "Revenue", align: "end", cell: (r) => <span className="admin-num">{formatDollars(r.revenue)}</span> },
         ]}
       />
-    </section>
+    </Panel>
   );
 }
 
