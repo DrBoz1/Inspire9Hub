@@ -805,6 +805,10 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-insights-panel > .admin-empty { flex: 1; justify-content: center; }
 .admin-insights-panel > .admin-empty p { font-size: 12.5px; }
 
+.admin-track { display: block; height: 8px; overflow: hidden; border-radius: 8px; background: var(--hub-soft); }
+.admin-track i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #d0161c, #f2474d); }
+.admin-track[data-quiet] i { background: color-mix(in srgb, var(--hub-muted) 70%, var(--hub-paper)); }
+
 /* What stands out: up to three plain sentences drawn from the figures around them. */
 .admin-tint-icon { display: grid; flex-shrink: 0; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--hub-soft); color: var(--hub-muted); }
 .admin-tint-icon[data-tone="red"] { background: color-mix(in srgb, var(--hub-red) 11%, transparent); color: var(--hub-red); }
@@ -893,16 +897,19 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
   .admin-bars-x span:nth-child(10n + 6) { visibility: hidden; }
 }
 
-/* Ranked list: rank, who, amount. Used where a table would fold into tall cards. */
-.admin-rank li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 22px; border-top: 1px solid var(--hub-line); }
-.admin-rank li:first-child { border-top: 0; }
-.admin-rank-n { color: var(--hub-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+/* Ranked list: who, how much, and a bar against the leader. Used where a table would fold into tall cards. */
+.admin-rank { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 16px; padding: 4px 22px 20px; }
+.admin-rank li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+.admin-rank-face { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--hub-soft); color: var(--hub-muted); font-size: 12px; font-weight: 500; }
+.admin-rank li:first-child .admin-rank-face { background: #fbe3e4; color: #b4161c; }
+.dark .admin-rank li:first-child .admin-rank-face { background: #4a2a2c; color: #ffb3b5; }
 .admin-rank-who { min-width: 0; }
-.admin-rank-who strong { display: block; overflow: hidden; font-size: 12px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.admin-rank-who span { display: block; margin-top: 3px; overflow: hidden; color: var(--hub-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.admin-rank-value { font-size: 12px; font-weight: 500; }
+.admin-rank-who strong { display: block; overflow: hidden; font-size: 13.5px; font-weight: 500; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.admin-rank-who span { display: block; overflow: hidden; color: var(--hub-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.admin-rank-value { font-size: 14px; font-weight: 500; }
+.admin-rank .admin-track { grid-column: 2 / -1; height: 5px; }
+@media (max-width: 767px) { .admin-rank { padding-inline: 18px; } }
 .admin-table-view-body:focus-visible { border-radius: 6px; outline: 2px solid var(--hub-red); outline-offset: 2px; }
-@media (max-width: 650px) { .admin-rank li { padding: 13px 16px; } }
 
 /* Leads */
 /* On the panel too: it opens in a portal, outside the page. */

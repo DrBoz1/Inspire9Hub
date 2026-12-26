@@ -154,6 +154,11 @@ function Panel({ id, title, lede, action, className = "", children }: { id: stri
   );
 }
 
+/** A soft bar behind a printed number. Decorative: the number beside it carries the value. */
+function Track({ percent, quiet }: { percent: number; quiet?: boolean }) {
+  return <span className="admin-track" data-quiet={quiet || undefined} aria-hidden><i style={{ width: `${percent}%` }} /></span>;
+}
+
 function PanelHead({ id, eyebrow, title, action }: { id: string; eyebrow: string; title: string; action?: React.ReactNode }) {
   return (
     <header className="admin-panel-head">
@@ -269,27 +274,27 @@ function Standouts({ found }: { found: Standout[] }) {
 // ─── People ──────────────────────────────────────────────────────────────────
 
 function SpendersPanel({ spenders }: { spenders: Spender[] }) {
+  const most = spenders[0]?.net ?? 0;
   return (
-    <section className="hub-surface admin-panel admin-insights-spenders" aria-labelledby="spenders-title">
-      <PanelHead id="spenders-title" eyebrow="Members" title="Top spenders" action={<Link href="/admin/members" className="hub-text-link">All members<ArrowUpRight size={15} aria-hidden /></Link>} />
+    <Panel id="spenders-title" title="Top spenders" action={<Link href="/admin/members" className="hub-text-link">All members<ArrowUpRight size={15} aria-hidden /></Link>}>
       {spenders.length === 0 ? (
         <AdminEmpty icon={<Users size={18} />} title="No spending yet">Members who pay for bookings in this period appear here.</AdminEmpty>
       ) : (
-        // A ranked list rather than a table: three short columns in a narrow panel would fold into tall cards.
         <ol className="admin-rank" aria-label="Members who spent the most in this period, after refunds">
-          {spenders.map((s, i) => (
+          {spenders.map((s) => (
             <li key={s.memberId}>
-              <span className="admin-rank-n" aria-hidden>{i + 1}</span>
+              <span className="admin-rank-face" aria-hidden>{initialsOf(s.name)}</span>
               <span className="admin-rank-who">
                 <strong>{s.name}</strong>
-                <span>{[s.company, `${s.bookings} booking${s.bookings === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</span>
+                <span>{[s.company, `${s.bookings} booking${s.bookings === 1 ? "" : "s"}`].filter(Boolean).join(", ")}</span>
               </span>
-              <span className="admin-rank-value admin-num">{formatCents(s.net)}</span>
+              <span className="admin-rank-value admin-num">{formatDollars(s.net)}</span>
+              <Track percent={barPercent(s.net, most)} />
             </li>
           ))}
         </ol>
       )}
-    </section>
+    </Panel>
   );
 }
 
