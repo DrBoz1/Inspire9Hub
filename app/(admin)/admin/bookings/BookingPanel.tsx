@@ -10,7 +10,7 @@ import { bookingFlag, dollars, durationLabel, refundQuote, scheduleActions, sche
 import { STALE_HOLD_MINUTES } from "@/lib/booking-rules";
 import { initialsOf } from "@/lib/member-forms";
 import { getRefundPolicy } from "@/lib/refund-policy";
-import { cancelAndRefundBooking, cancelBookingAsAdmin, issueRefund, type BookingActionResult } from "./actions";
+import { cancelAndRefundBooking, cancelBookingAsAdmin, issueRefund, recordRefundByHand, type BookingActionResult } from "./actions";
 
 const OpenContext = createContext<(id: string) => void>(() => {});
 
@@ -58,11 +58,13 @@ export function BookingPanel({ rows, now, children }: { rows: ScheduleRow[]; now
 
 function Booking({ row, now, onClose }: { row: ScheduleRow; now: Date; onClose: () => void }) {
   const [cancelling, setCancelling] = useState(false);
+  const [byHand, setByHand] = useState(false);
+  const [how, setHow] = useState("");
   const [refund, setRefund] = useState<"full" | "none" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
   const question = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (cancelling) question.current?.focus(); }, [cancelling]);
+  useEffect(() => { if (cancelling || byHand) question.current?.focus(); }, [cancelling, byHand]);
 
   const allowed = scheduleActions(row, now);
   const { state, amount, refunded, canRefundOnline } = row.payment;
@@ -81,6 +83,7 @@ function Booking({ row, now, onClose }: { row: ScheduleRow; now: Date; onClose: 
         const result = await action();
         if (!result.success) return setError(result.error ?? "That didn’t work. Please try again.");
         setCancelling(false);
+        setByHand(false);
         setRefund(null);
         done(result);
       } catch {
@@ -96,6 +99,11 @@ function Booking({ row, now, onClose }: { row: ScheduleRow; now: Date; onClose: 
           else toast.warning("Cancelled, but not refunded", { description: result.error ?? result.message });
         })
       : run(() => cancelBookingAsAdmin(row.id), () => toast.success("Booking cancelled", { description: `We’ve let ${name} know by email.` }));
+  const recordByHand = () =>
+    run(() => recordRefundByHand(row.id, how), (result) => {
+      if (result.refunded) toast.success(`Recorded: ${name} has their ${dollars(dueAmount)} back`);
+      else toast.warning("Check what you’ve paid", { description: result.message, duration: 15000 });
+    });
   const sendRefund = () => run(() => issueRefund(row.id), () => toast.success(`${dollars(dueAmount)} is on its way back to ${name}`));
 
   return (
@@ -133,15 +141,15 @@ function Booking({ row, now, onClose }: { row: ScheduleRow; now: Date; onClose: 
             ? <Line label="Payment" value={cancelled ? "Never paid" : "Not paid yet"} note={row.status === "pending" ? `${name} started checkout but hasn’t finished. The room is held for up to ${STALE_HOLD_MINUTES / 60} hours.` : undefined} />
             : <Line label="Paid" value={dollars(amount)} />}
           {state === "refunded" && <Line label="Refunded" value={dollars(refunded ?? amount)} note={refunded === null || refunded === amount ? "In full." : `The hub kept ${dollars((amount ?? 0) - refunded)} under the refund rules.`} />}
-          {due && <Line label="Refund due" value={dueAmount > 0 ? dollars(dueAmount) : "None"} strong={dueAmount > 0} note={state === "refund_failed" ? "Stripe couldn’t send it when this was cancelled." : due.description} />}
+          {due && <Line label="Refund due" value={dueAmount > 0 ? dollars(dueAmount) : "None"} strong={dueAmount > 0} note={state === "refund_failed" ? "Stripe tried to send it, but it didn’t go through." : due.description} />}
           {allowed.cancelAndRefund && !cancelling && <Line label={`If ${name} cancels now`} value={back > 0 ? `${dollars(back)} back` : "No refund"} note={getRefundPolicy(row.start, now).percent === 100 ? "More than 48 hours’ notice, so all of it." : back > 0 ? "Between 4 and 48 hours’ notice, so half." : "Less than 4 hours’ notice."} />}
         </dl>
 
         {!cancelled && !allowed.cancel && <p className="admin-booking-note">{bookingPhase(row, now) === "in_use" ? "This booking has started, so it can’t be cancelled." : "This booking has finished."}</p>}
-        {allowed.refundOffline && dueAmount > 0 && <p className="admin-booking-note">This wasn’t paid through the hub’s checkout, so send the refund from the Stripe Dashboard.</p>}
+        {allowed.refundOffline && dueAmount > 0 && <p className="admin-booking-note">This wasn’t paid through the hub’s checkout, so pay them back yourself, then record it here.</p>}
       </div>
 
-      {(allowed.cancel || (allowed.refund && dueAmount > 0)) && (
+      {(allowed.cancel || ((allowed.refund || allowed.refundOffline) && dueAmount > 0)) && (
         <footer className="admin-booking-foot">
           {cancelling && (
             <>
@@ -160,9 +168,28 @@ function Booking({ row, now, onClose }: { row: ScheduleRow; now: Date; onClose: 
               )}
             </>
           )}
+          {byHand && (
+            <>
+              <h3 ref={question} tabIndex={-1}>Have you paid {name} the {dollars(dueAmount)}?</h3>
+              <p>This only writes it down. Pay them first, by bank transfer for example, and let them know, because we won’t email them.</p>
+              <div className="hub-field">
+                <label className="hub-field-label" htmlFor="paid-how">How you paid them<small>Optional</small></label>
+                <input id="paid-how" className="admin-text-input" value={how} onChange={(e) => setHow(e.target.value)} maxLength={120} disabled={busy} autoComplete="off" placeholder="e.g. Bank transfer" />
+              </div>
+            </>
+          )}
           {error && <p className="hub-inline-error" role="alert">{error}</p>}
           <div className="admin-booking-buttons">
-            {allowed.refund ? (
+            {byHand ? (
+              <>
+                <button type="button" className="hub-button hub-button-outline" onClick={() => { setByHand(false); setError(null); }} disabled={busy}>Not yet</button>
+                <button type="button" className="hub-button hub-button-primary" onClick={recordByHand} disabled={busy}>
+                  {busy ? <><Loader2 size={16} className="hub-spin" aria-hidden />Saving…</> : "Yes, record it"}
+                </button>
+              </>
+            ) : allowed.refundOffline ? (
+              <button type="button" className="hub-button hub-button-primary" onClick={() => setByHand(true)}>I’ve paid them back</button>
+            ) : allowed.refund ? (
               <button type="button" className="hub-button hub-button-primary" onClick={sendRefund} disabled={busy}>
                 {busy ? <><Loader2 size={16} className="hub-spin" aria-hidden />Refunding…</> : <><RotateCcw size={15} aria-hidden />{state === "refund_failed" ? `Try the ${dollars(dueAmount)} refund again` : `Refund ${dollars(dueAmount)}`}</>}
               </button>
@@ -177,6 +204,9 @@ function Booking({ row, now, onClose }: { row: ScheduleRow; now: Date; onClose: 
               <button type="button" className="hub-button hub-button-outline" onClick={() => setCancelling(true)}>Cancel booking</button>
             )}
           </div>
+          {allowed.refund && state === "refund_failed" && !byHand && (
+            <button type="button" className="hub-text-link admin-booking-byhand" onClick={() => { setByHand(true); setError(null); }} disabled={busy}>I’ve paid them back another way</button>
+          )}
         </footer>
       )}
     </>

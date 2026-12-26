@@ -28,8 +28,9 @@ const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
  * Marks the payment refund_failed, which puts it back at the top of the booking
  * schedule to be sent again, and emails the team. Safe to run twice, and late:
  * it goes by what Stripe says now, not by what the event said when it was sent.
+ * `failedAt` is when the bank turned it down, in Stripe's seconds.
  */
-export async function recordFailedRefund(refund: Stripe.Refund, now = new Date()): Promise<SyncOutcome> {
+export async function recordFailedRefund(refund: Stripe.Refund, failedAt: number, now = new Date()): Promise<SyncOutcome> {
   const paymentIntentId = typeof refund.payment_intent === "string" ? refund.payment_intent : (refund.payment_intent?.id ?? null);
   const facts = {
     Amount: dollars(refund.amount),
@@ -54,7 +55,8 @@ export async function recordFailedRefund(refund: Stripe.Refund, now = new Date()
   const db = createAdminClient();
   const { data: payment, error } = await db
     .from("payments")
-    .select("id, refunded_amount, payment_status, bookings(booking_status, start_date_time, workspaces(name), members(full_name, email))")
+    // `*` because refunded_at only exists once add_payment_columns.sql has run.
+    .select("*, bookings(booking_status, start_date_time, workspaces(name), members(full_name, email))")
     .eq("stripe_payment_intent_id", paymentIntentId)
     .maybeSingle();
   if (error) return { ok: false, retry: true, detail: `reading payment: ${error.message}` };
@@ -65,6 +67,12 @@ export async function recordFailedRefund(refund: Stripe.Refund, now = new Date()
   const refunded = payment.payment_status === "refunded";
   if (!refunded && now.getTime() / 1000 - refund.created < SETTLE_SECONDS) {
     return { ok: false, retry: true, detail: "refund only just sent, its record may still be saving" };
+  }
+
+  // Old news: it has been put right since, perhaps by bank transfer, which Stripe can't see.
+  // The gap keeps a refund that failed seconds after it was sent from looking put right.
+  if (refunded && payment.refunded_at && Date.parse(payment.refunded_at) / 1000 > failedAt + SETTLE_SECONDS) {
+    return { ok: true, detail: "refund has since been put right" };
   }
 
   let all: Stripe.Refund[];
@@ -105,7 +113,7 @@ export async function recordFailedRefund(refund: Stripe.Refund, now = new Date()
         ...facts,
       },
       action: onSchedule
-        ? "They were told it was on its way, so let them know. Then send it again from Admin → Booking schedule, where it’s at the top of the page. If their card is closed or lost it will fail again, so pay them back another way."
+        ? "They were told it was on its way, so let them know. Then send it again from Admin → Booking schedule, where it’s at the top of the page. If their card is closed or lost it will fail again, so pay them back another way and record it there."
         : "Open the payment in Stripe and send the refund again. If their card is closed or lost it will fail again, so pay them back another way.",
     }),
   );

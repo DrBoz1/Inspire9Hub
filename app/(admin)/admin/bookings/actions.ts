@@ -8,7 +8,7 @@ import { after } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { isUuid } from "@/lib/admin-compliance";
 import { formatLongDay, formatRange } from "@/lib/admin-dashboard";
-import { sendRefund, type RefundSent } from "@/lib/refund-send";
+import { refundsSoFar, sendRefund, type RefundSent } from "@/lib/refund-send";
 import { recordAudit, stampRow, type AuditActor } from "@/lib/audit";
 import { emailBookingCancelled, emailRefundIssued } from "@/lib/email/booking-notices";
 
@@ -164,6 +164,74 @@ export async function cancelAndRefundBooking(bookingId: string): Promise<Booking
   await recordAudit({ actor, action: "booking.cancel_refund", entity: "booking", entityId: bookingId, summary: `Cancelled ${description} and refunded $${Number(payment.amount).toFixed(2)} in full`, meta: { refunded: true, paymentId: payment.id, amount: Number(payment.amount) } });
 
   revalidateSchedule();
+  return { success: true, refunded: true };
+}
+
+/**
+ * For a refund the card won't take: staff paid it another way, such as a bank
+ * transfer, and this writes that down. It never moves money itself.
+ */
+export async function recordRefundByHand(bookingId: string, how: string): Promise<BookingActionResult> {
+  const guard = await requireAdmin();
+  if ("error" in guard) return { success: false, error: guard.error };
+  if (!isUuid(bookingId)) return { success: false, error: NOT_FOUND };
+  const actor = { id: guard.user.id, email: guard.user.email };
+  const method = String(how ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+
+  const supabase = createAdminClient();
+  const [{ data: booking }, { data: payment }] = await Promise.all([
+    supabase.from("bookings").select("*, workspaces(name)").eq("id", bookingId).maybeSingle(),
+    supabase.from("payments").select("id, amount, payment_status, stripe_payment_intent_id").eq("booking_id", bookingId).in("payment_status", ["paid", "refund_failed"]).maybeSingle(),
+  ]);
+  if (!booking) return { success: false, error: NOT_FOUND };
+  if (booking.booking_status !== "cancelled") return { success: false, error: "Cancel the booking before recording a refund." };
+  if (!payment) return { success: false, error: "There’s no refund outstanding on this booking." };
+
+  const policy = refundOwed({ start: booking.start_date_time, cancelledAt: booking.cancelled_at, cancelReason: booking.cancel_reason });
+  const owedCents = calcRefundCents(Number(payment.amount), policy.percent);
+  if (owedCents === 0) return { success: false, error: `Nothing is owed on this booking. ${policy.description}` };
+
+  // "Failed" can be wrong, so Stripe is asked first: otherwise staff could pay someone who already has it.
+  let stripeSent = { returnedCents: 0, totalCents: 0 };
+  if (payment.stripe_payment_intent_id) {
+    try {
+      stripeSent = await refundsSoFar(stripe.refunds, payment.stripe_payment_intent_id, booking.cancelled_at);
+    } catch (err) {
+      console.error("[refund] checking Stripe:", errorMessage(err));
+      return { success: false, error: "Couldn’t check with Stripe whether this was already refunded, so nothing was recorded. Please try again." };
+    }
+  }
+  const byHandCents = Math.max(0, owedCents - stripeSent.returnedCents);
+
+  const { data: updated, error } = await supabase
+    .from("payments")
+    .update({ payment_status: "refunded", refunded_amount: (stripeSent.totalCents + byHandCents) / 100 })
+    .eq("id", payment.id)
+    .eq("payment_status", payment.payment_status) // someone else may have just dealt with it
+    .select("id");
+  if (error || !updated?.length) {
+    if (error) console.error("[refund] record by hand:", error.message);
+    return { success: false, error: error ? "Couldn’t save that. Please try again." : "This refund has just been dealt with. Refresh to see it." };
+  }
+  await stampRow("payments", payment.id, { refunded_at: new Date().toISOString() });
+
+  const room = Array.isArray(booking.workspaces) ? booking.workspaces[0] : booking.workspaces;
+  const description = describeBooking({ room: (room as { name?: string | null } | null)?.name?.trim() || "Room", start: booking.start_date_time, end: booking.end_date_time });
+  const byHand = `$${(byHandCents / 100).toFixed(2)}`;
+  const byStripe = `$${(stripeSent.returnedCents / 100).toFixed(2)}`;
+  await recordAudit({
+    actor,
+    action: "booking.refund_by_hand",
+    entity: "payment",
+    entityId: payment.id,
+    summary: byHandCents ? `Recorded ${byHand} paid back by hand${method ? ` (${method})` : ""} on ${description}` : `Recorded a refund Stripe had already sent: ${byStripe} on ${description}`,
+    meta: { bookingId, percent: policy.percent, byHand: byHandCents / 100, byStripe: stripeSent.returnedCents / 100, how: method || null },
+  });
+
+  revalidateSchedule();
+  // `refunded` is false when the money turned out to have come from Stripe, which staff need to hear.
+  if (!byHandCents) return { success: true, refunded: false, message: `Stripe had already returned ${byStripe}. If you’ve paid them as well, they’ve been paid twice.` };
+  if (stripeSent.returnedCents) return { success: true, refunded: false, message: `Stripe had already returned ${byStripe}, so only ${byHand} was left to pay by hand. Check you didn’t send more.` };
   return { success: true, refunded: true };
 }
 

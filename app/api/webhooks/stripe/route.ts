@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
     case "invoice":
       return billing(event, () => recordInvoice(event.data.object as Stripe.Invoice, stamp));
     case "refund-failed":
-      return billing(event, () => recordFailedRefund(event.data.object as Stripe.Refund));
+      return billing(event, () => recordFailedRefund(event.data.object as Stripe.Refund, event.created));
     default:
       return NextResponse.json({ received: true });
   }

@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
   db: {} as Record<string, Row[]>,
   failUpdate: null as null | ((table: string, fields: Row) => boolean),
   refunds: [] as { amount: number; status: string; created: number }[],
-  stripe: { refuse: false, loseReply: false },
+  stripe: { refuse: false, loseReply: false, listDown: false },
   emails: [] as unknown[][],
   alerts: [] as { headline: string; action?: string; facts?: Record<string, unknown> }[],
 }));
@@ -45,7 +45,10 @@ vi.mock("@/lib/admin-guard", () => ({ requireAdmin: async () => ({ user: { id: "
 vi.mock("@/lib/stripe", () => ({
   stripe: {
     refunds: {
-      list: async () => ({ data: h.refunds.map((r) => ({ ...r })) }),
+      list: async () => {
+        if (h.stripe.listDown) throw new Error("timeout");
+        return { data: h.refunds.map((r) => ({ ...r })) };
+      },
       create: async ({ amount }: { amount: number }) => {
         if (h.stripe.refuse) throw Object.assign(new Error("card network down"), { statusCode: 402, headers: {} });
         const refund = { amount, status: "succeeded", created: Math.floor(Date.now() / 1000) };
@@ -69,7 +72,7 @@ import { cancelConfirmedBooking } from "@/app/(dashboard)/bookings/actions";
 import type Stripe from "stripe";
 import { recordFailedRefund } from "@/lib/refund-failed";
 import { SLOT_TAKEN_REASON } from "@/lib/refund-policy";
-import { cancelAndRefundBooking, cancelBookingAsAdmin, issueRefund } from "@/app/(admin)/admin/bookings/actions";
+import { cancelAndRefundBooking, cancelBookingAsAdmin, issueRefund, recordRefundByHand } from "@/app/(admin)/admin/bookings/actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const payment = () => h.db.payments[0];
@@ -86,7 +89,7 @@ function booked(hours: number) {
 }
 
 beforeEach(() => {
-  Object.assign(h, { refunds: [], stripe: { refuse: false, loseReply: false }, emails: [], alerts: [], failUpdate: null });
+  Object.assign(h, { refunds: [], stripe: { refuse: false, loseReply: false, listDown: false }, emails: [], alerts: [], failUpdate: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -161,11 +164,12 @@ describe("staff cancelling", () => {
 
 describe("a refund the bank turns down later", () => {
   const DAYS_LATER = new Date(Date.now() + 5 * 86_400_000);
+  const seconds = (d: Date) => Math.floor(d.getTime() / 1000);
   /** The bank turns down the latest refund, and Stripe tells us. */
   const turnedDown = (now = DAYS_LATER) => {
     const refund = h.refunds.at(-1)!;
     refund.status = "failed";
-    return recordFailedRefund({ id: "re_1", payment_intent: "pi_1", failure_reason: "expired_or_canceled_card", ...refund } as unknown as Stripe.Refund, now);
+    return recordFailedRefund({ id: "re_1", payment_intent: "pi_1", failure_reason: "expired_or_canceled_card", ...refund } as unknown as Stripe.Refund, seconds(now), now);
   };
 
   it("goes back on the schedule, tells the team, and can be sent again", async () => {
@@ -187,7 +191,7 @@ describe("a refund the bank turns down later", () => {
     await issueRefund(ID);
     h.alerts = [];
     const repeat = { id: "re_1", payment_intent: "pi_1", ...first } as unknown as Stripe.Refund;
-    expect(await recordFailedRefund(repeat, DAYS_LATER)).toMatchObject({ ok: true });
+    expect(await recordFailedRefund(repeat, seconds(DAYS_LATER), DAYS_LATER)).toMatchObject({ ok: true });
     expect(payment()).toMatchObject({ payment_status: "refunded", refunded_amount: 30 });
     expect(h.alerts).toHaveLength(0);
   });
@@ -233,6 +237,21 @@ describe("a refund the bank turns down later", () => {
     expect(await issueRefund(ID)).toMatchObject({ message: "Full Refund: $60.00 returned." });
   });
 
+  it("isn't raised again by old news once staff have paid another way", async () => {
+    booked(24);
+    await cancelConfirmedBooking(ID);
+    await turnedDown();
+    expect(await recordRefundByHand(ID, "  Bank   transfer ")).toEqual({ success: true, refunded: true });
+    expect(payment()).toMatchObject({ payment_status: "refunded", refunded_amount: 30 });
+    expect(h.db.admin_audit.at(-1)).toMatchObject({ action: "booking.refund_by_hand", summary: expect.stringContaining("$30.00 paid back by hand (Bank transfer)") });
+    h.alerts = [];
+    const failedEarlier = new Date(Date.now() - 3_600_000);
+    expect(await turnedDown(failedEarlier)).toMatchObject({ ok: true });
+    expect(payment().payment_status).toBe("refunded");
+    expect(h.alerts).toHaveLength(0);
+    expect(h.refunds).toHaveLength(1);
+  });
+
   it("only emails when the booking is still going ahead, or isn't ours", async () => {
     booked(72);
     h.refunds.push({ amount: 500, status: "succeeded", created: Math.floor(Date.now() / 1000) });
@@ -241,5 +260,42 @@ describe("a refund the bank turns down later", () => {
     h.db.payments = [];
     expect(await turnedDown()).toMatchObject({ ok: true });
     expect(h.alerts.map((a) => a.headline)).toEqual(["Sam Lee didn’t get their $5.00 back", "$5.00 came back, and it isn’t for a booking we know"]);
+  });
+});
+
+describe("recording a refund paid another way", () => {
+  it("warns when Stripe had sent it after all", async () => {
+    booked(24);
+    h.stripe.loseReply = true;
+    await cancelConfirmedBooking(ID);
+    const result = await recordRefundByHand(ID, "");
+    expect(result).toMatchObject({ success: true, refunded: false });
+    expect(result.message).toContain("paid twice");
+    expect(payment()).toMatchObject({ payment_status: "refunded", refunded_amount: 30 });
+  });
+
+  it("records nothing when Stripe can't be asked", async () => {
+    booked(24);
+    h.stripe.refuse = true;
+    await cancelConfirmedBooking(ID);
+    h.stripe.listDown = true;
+    expect(await recordRefundByHand(ID, "")).toMatchObject({ success: false });
+    expect(payment().payment_status).toBe("refund_failed");
+  });
+
+  it("counts once when two people record it together", async () => {
+    booked(24);
+    h.stripe.refuse = true;
+    await cancelConfirmedBooking(ID);
+    const results = await Promise.all([recordRefundByHand(ID, ""), recordRefundByHand(ID, "")]);
+    expect(results.filter((r) => r.success)).toHaveLength(1);
+  });
+
+  it("is refused when nothing is owed, or the booking is still on", async () => {
+    booked(72);
+    expect(await recordRefundByHand(ID, "")).toMatchObject({ success: false, error: expect.stringContaining("Cancel the booking") });
+    booked(2);
+    await cancelConfirmedBooking(ID);
+    expect(await recordRefundByHand(ID, "")).toMatchObject({ success: false, error: expect.stringContaining("Nothing is owed") });
   });
 });
