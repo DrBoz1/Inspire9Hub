@@ -22,16 +22,16 @@ export async function getMemberDetails(memberId: string): Promise<MemberDetailsR
       .maybeSingle(),
     supabase
       .from("bookings")
-      .select("id, start_date_time, end_date_time, booking_status, workspaces(name)")
+      .select("id, start_date_time, end_date_time, booking_status, workspaces(name)", { count: "exact" })
       .eq("member_id", memberId)
       .order("start_date_time", { ascending: false })
       .limit(20),
+    // All of them, because the panel adds them up.
     supabase
       .from("payments")
       .select("id, amount, refunded_amount, payment_date, payment_status, payment_method")
       .eq("member_id", memberId)
-      .order("payment_date", { ascending: false })
-      .limit(20),
+      .order("payment_date", { ascending: false }),
     supabase
       .from("access_passes")
       .select("id, issued_date, expiry_date, pass_type, pass_status")
@@ -56,6 +56,7 @@ export async function getMemberDetails(memberId: string): Promise<MemberDetailsR
     details: toMemberDetails({
       induction: induction.data,
       bookings: bookings.data ?? [],
+      bookingCount: bookings.count,
       payments: payments.data ?? [],
       passes: passes.data ?? [],
       // Billing is optional: before its migration there's no table, and that's not an error here.

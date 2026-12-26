@@ -20,13 +20,14 @@ import {
 import { getMemberDetails, type MemberDetailsResult } from "./actions";
 import { MemberSheet } from "./MemberSheet";
 
-export function MembersBoard({ members, loadDetails = getMemberDetails }: { members: MemberRow[]; loadDetails?: (id: string) => Promise<MemberDetailsResult> }) {
+export function MembersBoard({ members, now: loadedAt, loadDetails = getMemberDetails }: { members: MemberRow[]; now: string; loadDetails?: (id: string) => Promise<MemberDetailsResult> }) {
+  const now = new Date(loadedAt);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MemberFilter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const counts = memberCounts(members);
-  const rows = searchMembers(members.filter((m) => matchesFilter(m, filter)), query);
+  const counts = memberCounts(members, now);
+  const rows = searchMembers(members.filter((m) => matchesFilter(m, filter, now)), query);
   const open = members.find((m) => m.id === openId) ?? null;
   // Suspended only earns a pill when someone is suspended.
   const filters = MEMBER_FILTERS.filter((f) => f.value !== "suspended" || counts.suspended > 0 || filter === "suspended");

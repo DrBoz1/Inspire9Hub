@@ -7,7 +7,7 @@ import { loadMembers } from "./members-data";
 export const metadata: Metadata = { title: "Members | Inspire9 Hub" };
 
 export default async function AllMembersPage() {
-  const members = await loadMembers();
+  const { members, now } = await loadMembers();
   const active = members.filter((m) => m.status === "Active").length;
 
   return (
@@ -18,7 +18,7 @@ export default async function AllMembersPage() {
         description={`${members.length} member account${members.length === 1 ? "" : "s"}, ${active} active. Open anyone to see their bookings, payments and induction.`}
         actions={<ReviewReminders />}
       />
-      <MembersBoard members={members} />
+      <MembersBoard members={members} now={now} />
     </div>
   );
 }
