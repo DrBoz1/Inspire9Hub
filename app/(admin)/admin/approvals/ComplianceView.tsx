@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { CheckCircle2, History } from "lucide-react";
+import { ArrowRight, Check, History } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminSegmented } from "@/components/admin/AdminToolbar";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { oldestWaitingHint } from "@/lib/admin-dashboard";
-import { HISTORY_PAGE_SIZE, complianceHref, type ComplianceData } from "@/lib/admin-compliance";
+import { HISTORY_PAGE_SIZE, complianceHref, type ComplianceData, type HistoryRow } from "@/lib/admin-compliance";
+import { initialsOf } from "@/lib/member-forms";
+import { OutcomeBadge } from "./OutcomeBadge";
 import { ReviewQueue } from "./ReviewQueue";
 
 export function ComplianceView({ data }: { data: ComplianceData }) {
@@ -49,18 +51,41 @@ export function ComplianceView({ data }: { data: ComplianceData }) {
         data.pending.length > 0 ? (
           <ReviewQueue items={data.pending} todayKey={data.todayKey} />
         ) : (
-          <section className="hub-surface" aria-label="Inductions waiting for review">
-            <AdminEmpty
-              icon={<CheckCircle2 size={18} />}
-              title="All caught up"
-              action={<Link href={complianceHref("history")} className="hub-button hub-button-outline">See past decisions</Link>}
-            >
-              No inductions are waiting. New submissions appear here as soon as members send them.
-            </AdminEmpty>
-          </section>
+          <CaughtUp recent={data.history.slice(0, 5)} />
         )
       ) : (
         <HistoryPanel data={data} />
+      )}
+    </div>
+  );
+}
+
+/** Nobody waiting. The latest decisions fill the space, so the page still answers "did that one go through?" */
+function CaughtUp({ recent }: { recent: HistoryRow[] }) {
+  return (
+    <div className="admin-caught-up" data-alone={recent.length === 0 || undefined}>
+      <section aria-labelledby="caught-up-title">
+        <span aria-hidden><Check size={30} strokeWidth={2.2} /></span>
+        <h2 id="caught-up-title">All caught up</h2>
+        <p>No inductions are waiting. New ones appear here as soon as members send them.</p>
+      </section>
+      {recent.length > 0 && (
+        <section className="hub-surface admin-latest" aria-labelledby="latest-title">
+          <header>
+            <h2 id="latest-title">Latest decisions</h2>
+            <Link href={complianceHref("history")} className="hub-text-link">See them all<ArrowRight size={15} aria-hidden /></Link>
+          </header>
+          <ul>
+            {recent.map((row) => (
+              <li key={row.id}>
+                <span className="admin-face" aria-hidden>{initialsOf(row.name)}</span>
+                <strong>{row.name}</strong>
+                <OutcomeBadge outcome={row.outcome} />
+                <span className="admin-decided" title={row.date ?? undefined}>{row.shortDate ?? "—"}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

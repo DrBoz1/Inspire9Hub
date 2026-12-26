@@ -59,11 +59,11 @@ describe("phone numbers in what members write", () => {
 describe("history rows", () => {
   it("reads a decision", () => {
     expect(toHistoryRow({ id: "e1", tags: "Rejected", entry_date: "2026-09-02", entry_description: "None provided", members: { full_name: "Jordan", email: "j@x.com", company_name: "Lee & Co" } }))
-      .toEqual({ id: "e1", name: "Jordan", email: "j@x.com", company: "Lee & Co", outcome: "Rejected", note: null, date: "2 September 2026" });
+      .toEqual({ id: "e1", name: "Jordan", email: "j@x.com", company: "Lee & Co", outcome: "Rejected", note: null, date: "2 September 2026", shortDate: "2 Sep", month: "September 2026" });
   });
 
   it("copes with a member who has since been deleted", () => {
-    expect(toHistoryRow({ id: "e2", tags: "Approved", members: null })).toMatchObject({ name: "Deleted member", outcome: "Approved", date: null });
+    expect(toHistoryRow({ id: "e2", tags: "Approved", members: null })).toMatchObject({ name: "Deleted member", outcome: "Approved", date: null, shortDate: null, month: null });
     expect(toHistoryRow({ id: "e3", tags: "Something else" }).outcome).toBe("Other");
   });
 });

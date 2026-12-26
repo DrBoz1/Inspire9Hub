@@ -77,7 +77,12 @@ export type HistoryRow = {
   company: string | null;
   outcome: Outcome | "Other";
   note: string | null;
+  /** "2 September 2026" */
   date: string | null;
+  /** "2 Sep", for lists already grouped by month. */
+  shortDate: string | null;
+  /** "September 2026" */
+  month: string | null;
 };
 export type RawHistory = {
   id: string;
@@ -90,6 +95,8 @@ export type RawHistory = {
 export function toHistoryRow(row: RawHistory): HistoryRow {
   const member = one(row.members);
   const note = clean(row.entry_description);
+  const date = formatDateOnly(row.entry_date);
+  const [day, month, year] = date?.split(" ") ?? [];
   return {
     id: row.id,
     name: clean(member?.full_name) ?? "Deleted member",
@@ -98,7 +105,9 @@ export function toHistoryRow(row: RawHistory): HistoryRow {
     outcome: row.tags === "Approved" || row.tags === "Rejected" ? row.tags : "Other",
     // The decision actions write "None provided" when there was nothing to copy.
     note: note === "None provided" ? null : note,
-    date: formatDateOnly(row.entry_date),
+    date,
+    shortDate: date && `${day} ${month.slice(0, 3)}`,
+    month: date && `${month} ${year}`,
   };
 }
 
