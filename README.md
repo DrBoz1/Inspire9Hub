@@ -79,7 +79,8 @@ It is built on the Next.js App Router with React Server Components and Server Ac
 | **Booking schedule** | Pick a day to see every room against the hours, with day passes alongside, or search every booking by member or room. Cancel with or without a refund. A refund is worked out from when the booking was cancelled, and one that fails stays at the top of the page until it goes through. |
 | **Memberships** | Plans synced from Stripe, who is on each one, who is leaving, and monthly recurring revenue. |
 | **Compliance** | The induction review queue with approve and reject, and a complete audit trail. |
-| **Rooms, members, announcements, staff** | Manage prices, photos and amenities; view any member's bookings, payments and passes; publish notices to the member dashboard; grant or revoke staff access. |
+| **Space management** | Set each room's price, photo and features, mark a lower price as an offer or as the new normal, and stop a room taking bookings while the ones already made still stand. Hot desks go on sale as day passes at one price. |
+| **Members, announcements, staff** | View any member's bookings, payments and passes; publish notices to the member dashboard; grant or revoke staff access. |
 | **Alerts** | The team inbox hears about new enquiries, new members, cancellations and failed payments. |
 
 ---

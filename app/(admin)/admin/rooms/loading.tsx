@@ -6,6 +6,12 @@ export default function RoomsLoading() {
       <div className="admin-page-heading">
         <div className="w-full"><h1>Space management<span className="hub-red">.</span></h1><Skeleton className="mt-3 h-3.5 w-80 max-w-full" /></div>
       </div>
+      <section className="admin-desks" aria-hidden>
+        <div>
+          <h2>Hot desks</h2>
+          <span className="admin-week-loading" data-wide />
+        </div>
+      </section>
       <section className="hub-surface admin-panel admin-rooms" aria-hidden>
         <header><h2>Rooms</h2><Skeleton className="mt-2 h-3.5 w-72 max-w-full" /></header>
         <ul>
