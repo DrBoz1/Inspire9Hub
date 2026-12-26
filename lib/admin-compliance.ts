@@ -111,6 +111,18 @@ export function toHistoryRow(row: RawHistory): HistoryRow {
   };
 }
 
+/** Splits an already sorted list wherever the month changes. */
+export function byMonth(rows: HistoryRow[]): { month: string; rows: HistoryRow[] }[] {
+  const groups: { month: string; rows: HistoryRow[] }[] = [];
+  for (const row of rows) {
+    const month = row.month ?? "Date unknown";
+    const last = groups.at(-1);
+    if (last?.month === month) last.rows.push(row);
+    else groups.push({ month, rows: [row] });
+  }
+  return groups;
+}
+
 export function outcomeFilter(param: string | undefined): Outcome | null {
   if (param === "approved") return "Approved";
   if (param === "rejected") return "Rejected";

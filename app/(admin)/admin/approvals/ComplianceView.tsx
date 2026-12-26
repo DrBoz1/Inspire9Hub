@@ -2,12 +2,12 @@ import Link from "next/link";
 import { ArrowRight, Check, History } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminSegmented } from "@/components/admin/AdminToolbar";
-import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { oldestWaitingHint } from "@/lib/admin-dashboard";
 import { HISTORY_PAGE_SIZE, complianceHref, type ComplianceData, type HistoryRow } from "@/lib/admin-compliance";
 import { initialsOf } from "@/lib/member-forms";
+import { DecisionList } from "./DecisionList";
 import { OutcomeBadge } from "./OutcomeBadge";
 import { ReviewQueue } from "./ReviewQueue";
 
@@ -34,17 +34,6 @@ export function ComplianceView({ data }: { data: ComplianceData }) {
             { value: "history", label: "Past decisions", href: complianceHref("history") },
           ]}
         />
-        {data.view === "history" && (
-          <AdminSegmented
-            label="Filter by outcome"
-            value={data.outcome?.toLowerCase() ?? "all"}
-            options={[
-              { value: "all", label: "All", href: complianceHref("history") },
-              { value: "approved", label: "Approved", href: complianceHref("history", { outcome: "Approved" }) },
-              { value: "rejected", label: "Rejected", href: complianceHref("history", { outcome: "Rejected" }) },
-            ]}
-          />
-        )}
       </div>
 
       {data.view === "pending" ? (
@@ -94,28 +83,30 @@ function CaughtUp({ recent }: { recent: HistoryRow[] }) {
 function HistoryPanel({ data }: { data: ComplianceData }) {
   const pastTheEnd = data.page > 1 && data.history.length === 0;
   return (
-    <section className="hub-surface admin-panel" aria-label="Induction decisions">
-      <AdminDataTable
-        caption="Induction decisions, newest first"
-        rows={data.history}
-        rowKey={(row) => row.id}
-        empty={
-          <AdminEmpty
-            icon={<History size={18} />}
-            title={pastTheEnd ? "Nothing on this page" : "No decisions yet"}
-            action={pastTheEnd ? <Link href={complianceHref("history", { outcome: data.outcome })} className="hub-button hub-button-outline">Back to the first page</Link> : undefined}
-          >
-            {pastTheEnd ? "There aren’t that many decisions yet." : data.outcome ? `No ${data.outcome.toLowerCase()} inductions yet.` : "Approvals and rejections will be listed here."}
-          </AdminEmpty>
-        }
-        columns={[
-          { key: "member", header: "Member", primary: true, cell: (row) => <>{row.name}{row.email && <span className="admin-cell-sub">{row.email}</span>}</> },
-          { key: "outcome", header: "Outcome", cell: (row) => <span className="hub-status-badge" data-status={row.outcome.toLowerCase()}>{row.outcome}</span> },
-          { key: "company", header: "Company", cell: (row) => row.company ?? "—" },
-          { key: "note", header: "Emergency details", hideOnMobile: true, cell: (row) => row.note ? <span className="admin-clamp">{row.note}</span> : <span className="admin-cell-sub">None given</span> },
-          { key: "date", header: "Decided", align: "end", cell: (row) => row.date ?? "—" },
-        ]}
-      />
+    <section className="hub-surface admin-panel" aria-label="Past decisions">
+      <div className="admin-decision-tools">
+        <AdminSegmented
+          label="Filter by outcome"
+          value={data.outcome?.toLowerCase() ?? "all"}
+          options={[
+            { value: "all", label: "All", href: complianceHref("history") },
+            { value: "approved", label: "Approved", href: complianceHref("history", { outcome: "Approved" }) },
+            { value: "rejected", label: "Rejected", href: complianceHref("history", { outcome: "Rejected" }) },
+          ]}
+        />
+      </div>
+      {data.history.length > 0 ? (
+        // A new page or filter is a new list: nobody's details stay open across it.
+        <DecisionList key={`${data.outcome}:${data.page}`} rows={data.history} />
+      ) : (
+        <AdminEmpty
+          icon={<History size={18} />}
+          title={pastTheEnd ? "Nothing on this page" : "No decisions yet"}
+          action={pastTheEnd ? <Link href={complianceHref("history", { outcome: data.outcome })} className="hub-button hub-button-outline">Back to the first page</Link> : undefined}
+        >
+          {pastTheEnd ? "There aren’t that many decisions yet." : data.outcome ? `No ${data.outcome.toLowerCase()} inductions yet.` : "Approvals and rejections will be listed here."}
+        </AdminEmpty>
+      )}
       {data.historyCount > HISTORY_PAGE_SIZE && (
         <AdminPagination
           page={data.page}

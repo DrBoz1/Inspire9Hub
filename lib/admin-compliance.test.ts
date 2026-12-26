@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { complianceHref, inductionChecks, isUuid, outcomeFilter, pageWindow, sortReviews, splitPhones, toHistoryRow, toReviewItem, totalPages } from "./admin-compliance";
+import { byMonth, complianceHref, inductionChecks, isUuid, outcomeFilter, pageWindow, sortReviews, splitPhones, toHistoryRow, toReviewItem, totalPages } from "./admin-compliance";
 
 describe("review items", () => {
   it("reads a submitted induction, whichever shape the join comes back in", () => {
@@ -65,6 +65,15 @@ describe("history rows", () => {
   it("copes with a member who has since been deleted", () => {
     expect(toHistoryRow({ id: "e2", tags: "Approved", members: null })).toMatchObject({ name: "Deleted member", outcome: "Approved", date: null, shortDate: null, month: null });
     expect(toHistoryRow({ id: "e3", tags: "Something else" }).outcome).toBe("Other");
+  });
+});
+
+describe("grouping by month", () => {
+  it("keeps the order, and tells the same month in different years apart", () => {
+    const row = (id: string, entry_date?: string) => toHistoryRow({ id, tags: "Approved", entry_date });
+    const groups = byMonth([row("a", "2027-02-08"), row("b", "2027-02-01"), row("c", "2027-01-31"), row("d", "2026-01-02"), row("e")]);
+    expect(groups.map((g) => [g.month, g.rows.map((r) => r.id)])).toEqual([["February 2027", ["a", "b"]], ["January 2027", ["c"]], ["January 2026", ["d"]], ["Date unknown", ["e"]]]);
+    expect(byMonth([])).toEqual([]);
   });
 });
 
