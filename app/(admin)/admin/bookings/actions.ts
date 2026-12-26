@@ -8,6 +8,7 @@ import { after } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { isUuid } from "@/lib/admin-compliance";
 import { formatLongDay, formatRange } from "@/lib/admin-dashboard";
+import { sendRefund, type RefundSent } from "@/lib/refund-send";
 import { recordAudit, stampRow, type AuditActor } from "@/lib/audit";
 import { emailBookingCancelled, emailRefundIssued } from "@/lib/email/booking-notices";
 
@@ -15,10 +16,10 @@ export type BookingActionResult = { success: boolean; error?: string; refunded?:
 
 const NOT_FOUND = "That booking couldn’t be found.";
 
-type CancelledBooking = { room: string; start: string; end: string };
+type CancelledBooking = { room: string; start: string; end: string; cancelledAt: string };
 
 /** "Dream Room, Tuesday 16 September 9:00 am – 11:00 am" */
-function describeBooking(b: CancelledBooking) {
+function describeBooking(b: Omit<CancelledBooking, "cancelledAt">) {
   return `${b.room}, ${formatLongDay(new Date(b.start))} ${formatRange(b.start, b.end)}`;
 }
 
@@ -59,7 +60,8 @@ async function cancelBooking(
   }
   // booking_status is overwritten in place, so without these the timing and the
   // actor are lost for good. Stamped after, so they can never block the cancel.
-  await stampRow("bookings", bookingId, { cancelled_at: new Date().toISOString(), cancelled_by: actor?.id ?? null, cancel_reason: reason });
+  const cancelledAt = new Date().toISOString();
+  await stampRow("bookings", bookingId, { cancelled_at: cancelledAt, cancelled_by: actor?.id ?? null, cancel_reason: reason });
 
   // Supabase returns an embedded relation as an object or a one-item array.
   const room = Array.isArray(booking.workspaces) ? booking.workspaces[0] : booking.workspaces;
@@ -68,6 +70,7 @@ async function cancelBooking(
       room: (room as { name?: string | null } | null)?.name?.trim() || "Room",
       start: booking.start_date_time,
       end: booking.end_date_time,
+      cancelledAt,
     },
   };
 }
@@ -131,9 +134,9 @@ export async function cancelAndRefundBooking(bookingId: string): Promise<Booking
     return { success: true, refunded: false, message: "Booking cancelled. Refund the payment manually in the Stripe Dashboard." };
   }
 
+  const paidCents = calcRefundCents(Number(payment.amount), 100);
   try {
-    // The key makes a double click or retry return the same refund instead of a second one.
-    await stripe.refunds.create({ payment_intent: payment.stripe_payment_intent_id }, { idempotencyKey: `admin-full-refund-${payment.id}` });
+    await sendRefund(stripe.refunds, { paymentIntentId: payment.stripe_payment_intent_id, paidCents, owedCents: paidCents, cancelledAt: cancelled.booking.cancelledAt });
   } catch (err) {
     console.error("[admin] Stripe refund error:", errorMessage(err));
     // Flagged like a member's failed refund, so it shows as money still owed and can be sent again.
@@ -196,22 +199,25 @@ export async function issueRefund(bookingId: string): Promise<BookingActionResul
     return { success: false, error: `No refund issued: ${policy.description} To override, use the Stripe Dashboard.` };
   }
 
-  const refundCents = calcRefundCents(Number(payment.amount), policy.percent);
+  let sent: RefundSent;
   try {
-    await stripe.refunds.create(
-      { payment_intent: payment.stripe_payment_intent_id, amount: refundCents },
-      { idempotencyKey: `admin-refund-${payment.id}-${refundCents}` },
-    );
+    sent = await sendRefund(stripe.refunds, {
+      paymentIntentId: payment.stripe_payment_intent_id,
+      paidCents: calcRefundCents(Number(payment.amount), 100),
+      owedCents: calcRefundCents(Number(payment.amount), policy.percent),
+      cancelledAt: booking.cancelled_at,
+    });
   } catch (err) {
     console.error("[refund] Stripe error:", errorMessage(err));
     return { success: false, error: `Stripe refund failed: ${errorMessage(err)}` };
   }
 
-  after(() => emailRefundIssued(bookingId, refundCents / 100, policy.percent));
+  const returned = sent.returnedCents / 100;
+  after(() => emailRefundIssued(bookingId, returned, policy.percent));
 
   const { error: recordError } = await supabase
     .from("payments")
-    .update({ payment_status: "refunded", refunded_amount: refundCents / 100 })
+    .update({ payment_status: "refunded", refunded_amount: sent.totalCents / 100 })
     .eq("id", payment.id);
   if (recordError) console.error("[refund] record:", recordError.message);
   else await stampRow("payments", payment.id, { refunded_at: new Date().toISOString() });
@@ -222,10 +228,12 @@ export async function issueRefund(bookingId: string): Promise<BookingActionResul
     action: "booking.refund",
     entity: "payment",
     entityId: payment.id,
-    summary: `Refunded $${(refundCents / 100).toFixed(2)} (${policy.label}) on ${describeBooking({ room: (room as { name?: string | null } | null)?.name?.trim() || "Room", start: booking.start_date_time, end: booking.end_date_time })}`,
-    meta: { bookingId, percent: policy.percent, amount: refundCents / 100, recorded: !recordError },
+    summary: `${sent.sentCents ? "Refunded" : "Recorded a refund Stripe had already sent:"} $${returned.toFixed(2)} (${policy.label}) on ${describeBooking({ room: (room as { name?: string | null } | null)?.name?.trim() || "Room", start: booking.start_date_time, end: booking.end_date_time })}`,
+    meta: { bookingId, percent: policy.percent, amount: returned, sentNow: sent.sentCents / 100, recorded: !recordError },
   });
 
   revalidateSchedule();
-  return { success: true, refunded: true, message: `${policy.label}: $${(refundCents / 100).toFixed(2)} returned.` };
+  if (recordError) return { success: true, refunded: true, message: "Refunded in Stripe, but the payment record didn’t update. Send it again to fix the record; it won’t pay twice." };
+  if (!sent.sentCents) return { success: true, refunded: true, message: `Stripe had already returned $${returned.toFixed(2)}, so nothing more was sent. The record is up to date now.` };
+  return { success: true, refunded: true, message: `${policy.label}: $${returned.toFixed(2)} returned.` };
 }
