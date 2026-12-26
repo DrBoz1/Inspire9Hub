@@ -1095,7 +1095,6 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-members-page .hub-status-badge, .admin-member-sheet .hub-status-badge { text-transform: none; }
 .admin-member-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .admin-member-cell > span:last-child { min-width: 0; }
-.admin-member-open { min-height: 32px; padding: 0 14px; font-size: 10px; }
 .admin-reminders-button { gap: 8px; }
 .admin-reminder-list { display: grid; gap: 2px; max-height: 240px; padding: 6px; overflow-y: auto; border: 1px solid var(--hub-line); border-radius: 10px; background: var(--hub-bg); }
 .admin-reminder-list li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
@@ -1105,31 +1104,9 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 /* Member profile panel */
 .admin-member-sheet { width: min(560px, 100vw) !important; max-width: none !important; gap: 0 !important; padding: 0; overflow: hidden; border: 0 !important; border-left: 1px solid var(--hub-line) !important; border-radius: 18px 0 0 18px; background: var(--hub-paper); color: var(--hub-ink); }
 .admin-member-sheet > [data-slot="sheet-close"] { top: 18px; right: 18px; color: var(--hub-muted); }
-.admin-member-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 16px; padding: 28px 24px 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--hub-red) 6%, var(--hub-paper)), var(--hub-paper)); }
-.admin-member-avatar { display: grid; grid-row: span 2; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fbe3e4; color: #b4161c; font-size: 18px; font-weight: 500; }
-.dark .admin-member-avatar { background: var(--hub-soft); color: var(--hub-ink); }
-.admin-member-head [data-slot="sheet-title"] { align-self: end; padding-right: 36px; font-size: 22px; font-weight: 500; letter-spacing: -.04em; line-height: 1.2; overflow-wrap: anywhere; }
-.admin-member-head [data-slot="sheet-description"] { align-self: start; color: var(--hub-muted); font-size: 11px; overflow-wrap: anywhere; }
-.admin-member-badges, .admin-member-contact { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 6px; }
-.admin-member-badges { margin-top: 12px; }
-.admin-member-contact { margin-top: 12px; gap: 8px; }
-.admin-member-contact .hub-button { min-height: 34px; padding: 0 12px; gap: 7px; font-size: 11px; }
-.admin-member-skeleton + .admin-member-skeleton { margin-top: 20px; }
-.admin-member-section + .admin-member-section { margin-top: 24px; }
-.admin-member-section > h3 { margin-bottom: 12px; color: var(--hub-muted); font-size: 9px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
-.admin-member-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-bottom: 14px; }
-.admin-member-facts dt { color: var(--hub-muted); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
-.admin-member-facts dd { margin-top: 4px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
-.admin-member-facts dd a { text-decoration: underline; text-decoration-color: var(--hub-line); text-underline-offset: 3px; }
-.admin-member-facts dd a:hover { color: var(--hub-red); text-decoration-color: currentColor; }
 .admin-member-empty { padding: 24px 0; color: var(--hub-muted); font-size: 11px; text-align: center; }
-.admin-member-error { display: flex; align-items: center; gap: 8px; margin: 0; }
-.admin-member-error > span { flex: 1; }
-.admin-member-error > button { flex-shrink: 0; margin: 0; font-weight: 500; }
 @media (max-width: 650px) {
   .admin-member-sheet { width: 100vw !important; border-left: 0 !important; border-radius: 0; }
-  .admin-member-head { padding-inline: 18px; }
-  .admin-member-facts { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 767px) {
@@ -1446,62 +1423,71 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
   .admin-lead-row > svg { display: none; }
 }
 
-/* Leads */
-/* On the panel too: it opens in a portal, outside the page. */
-.admin-leads-page, .admin-lead-sheet { --follow-overdue: #a3403f; --follow-today: #7a4b08; }
-.dark .admin-leads-page, .dark .admin-lead-sheet { --follow-overdue: #ff8a8d; --follow-today: var(--hub-amber); }
+/* One lead, opened */
+.admin-lead-standing { align-items: center; background: var(--hub-soft); color: var(--hub-ink); }
+.admin-lead-standing svg { margin: 0; }
+.admin-lead-standing:is([data-state="overdue"], [data-state="today"]) { background: color-mix(in srgb, var(--hub-red) 9%, var(--hub-paper)); color: var(--alarm); }
+.admin-lead-standing:is([data-state="reply"], [data-state="quiet"]) { background: color-mix(in srgb, var(--hub-amber) 12%, var(--hub-paper)); color: var(--warn); }
+.admin-lead-standing[data-state="won"] { background: color-mix(in srgb, var(--hub-green) 10%, var(--hub-paper)); color: color-mix(in srgb, var(--hub-green) 86%, var(--hub-ink)); }
+.admin-lead-said { margin: 6px 0 8px; padding: 14px 16px; border-radius: 12px; background: var(--hub-soft); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.admin-lead-log { display: grid; gap: 10px; margin-top: 8px; }
+.admin-lead-log .admin-segmented { display: flex; }
+.admin-lead-log .admin-segmented > button { flex: 1; justify-content: center; min-height: 38px; font-size: 13px; }
+.admin-lead-log textarea.admin-text-input { min-height: 88px; font-size: 14px; }
+.admin-lead-log > .hub-button { justify-content: center; gap: 9px; min-height: 46px; border-radius: 10px; font-size: 13.5px; }
+.admin-lead-log > p { color: var(--hub-muted); font-size: 13px; line-height: 1.5; }
+.admin-lead-again { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.admin-lead-again > span { width: 100%; color: var(--hub-muted); font-size: 13px; }
+.admin-lead-again > button { min-height: 38px; padding: 0 14px; border: 1px solid var(--hub-line); border-radius: 19px; font-size: 13px; cursor: pointer; transition: border-color .15s, background .15s; }
+.admin-lead-again > button:hover { border-color: color-mix(in srgb, var(--hub-ink) 30%, var(--hub-line)); }
+.admin-lead-again > button[aria-pressed="true"] { border-color: var(--hub-ink); background: var(--hub-ink); color: var(--hub-paper); }
+.admin-lead-again > input { flex-basis: 100%; }
+.admin-lead-path { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 8px; }
+.admin-lead-path button { display: grid; justify-items: center; gap: 8px; width: 100%; padding: 6px 2px; color: var(--hub-muted); font-size: 12.5px; line-height: 1.3; cursor: pointer; }
+.admin-lead-path li { position: relative; }
+.admin-lead-path li + li::before { content: ""; position: absolute; top: 18px; right: calc(50% + 17px); left: calc(-50% + 17px); height: 2px; background: var(--hub-line); }
+.admin-lead-path li:is([data-on], [data-passed])::before { background: var(--hub-ink); }
+.admin-lead-path i { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--hub-line); border-radius: 50%; color: var(--hub-paper); }
+.admin-lead-path button:hover:not(:disabled) i { border-color: var(--hub-muted); }
+.admin-lead-path li[data-passed] i { border-color: var(--hub-ink); background: var(--hub-ink); }
+.admin-lead-path li[data-on] i { border-color: #e31e24; background: #e31e24; color: #fff; box-shadow: inset 0 0 0 5px var(--hub-paper); }
+.admin-lead-path li[data-on]:last-child i { box-shadow: none; }
+.admin-lead-path li[data-on] button { color: var(--hub-ink); font-weight: 500; }
+.admin-lead-path i:has(.hub-spin) { color: var(--hub-ink); }
+.admin-lead-text-button { min-height: 36px; color: var(--hub-muted); font-size: 13px; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 4px; cursor: pointer; }
+.admin-lead-text-button:hover { color: var(--hub-ink); }
+.admin-lead-why { margin-top: 14px; padding: 16px; border-radius: 12px; background: var(--hub-soft); }
+.admin-lead-why fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; min-width: 0; border: 0; }
+.admin-lead-why legend { margin-bottom: 6px; font-weight: 500; }
+.admin-lead-why label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.admin-lead-why input { width: 18px; height: 18px; accent-color: #e31e24; }
+.admin-lead-owner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.admin-lead-owner .admin-text-input { width: 100%; max-width: none; }
+.admin-lead-owner label > span { display: block; margin-bottom: 6px; color: var(--hub-muted); font-size: 13px; }
+.admin-lead-owner .admin-booking-buttons { grid-column: 1 / -1; margin: 0; }
+.admin-lead-history { margin-top: 8px; }
+.admin-lead-history li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding-bottom: 18px; }
+.admin-lead-history li:not(:last-child)::before { content: ""; position: absolute; top: 34px; bottom: 2px; left: 15px; width: 2px; background: var(--hub-line); }
+.admin-lead-history i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--hub-soft); color: var(--hub-muted); }
+.admin-lead-history p { padding-top: 5px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.admin-lead-history small { display: block; margin-top: 2px; color: var(--hub-muted); font-size: 12.5px; }
+.admin-lead-sheet .hub-inline-error { margin: 0; color: var(--alarm); }
 
-/* What needs doing next, in words as well as colour. */
-.admin-follow { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; background: var(--hub-soft); color: var(--hub-muted); font-size: 10px; white-space: nowrap; }
-.admin-follow[data-state="overdue"] { background: color-mix(in srgb, var(--follow-overdue) 11%, transparent); color: var(--follow-overdue); font-weight: 500; }
-.admin-follow[data-state="today"] { background: color-mix(in srgb, var(--hub-amber) 14%, transparent); color: var(--follow-today); font-weight: 500; }
-.admin-follow[data-state="quiet"] { font-style: italic; }
 
-/* The lead panel: the member panel's frame, with a pipeline and a history. */
-.admin-lead-body { display: grid; align-content: start; flex: 1; gap: 0; min-height: 0; padding: 20px 24px 28px; overflow-y: auto; overscroll-behavior: contain; }
-.admin-lead-body > .hub-inline-error { margin: 0 0 18px; }
-.admin-lead-steps { display: flex; flex-wrap: wrap; gap: 6px; }
-.admin-lead-steps button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border: 1px solid var(--hub-line); border-radius: 9px; background: var(--hub-paper); color: var(--hub-muted); font-size: 11px; cursor: pointer; transition: border-color .18s, background .18s, color .18s; }
-.admin-lead-steps button i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--hub-soft); font-size: 9px; font-style: normal; }
-.admin-lead-steps button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--hub-ink) 20%, var(--hub-line)); color: var(--hub-ink); }
-.admin-lead-steps button[data-passed] { color: var(--hub-ink); }
-.admin-lead-steps button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--hub-red) 45%, var(--hub-line)); background: color-mix(in srgb, var(--hub-red) 7%, var(--hub-paper)); color: var(--hub-ink); font-weight: 500; cursor: default; }
-.admin-lead-steps button:disabled:not([aria-pressed="true"]) { opacity: .6; cursor: progress; }
-.admin-lead-steps .admin-lead-lost { margin-left: auto; }
-.admin-lead-steps .admin-lead-lost[aria-pressed="true"] { border-color: color-mix(in srgb, var(--follow-overdue) 45%, var(--hub-line)); background: color-mix(in srgb, var(--follow-overdue) 8%, var(--hub-paper)); }
-.admin-lead-losing { display: grid; gap: 8px; margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--hub-soft); }
-.admin-lead-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-.admin-lead-losing .admin-lead-inline { margin-top: 0; }
-.admin-lead-inline .admin-text-input { flex: 1 1 180px; width: auto; }
-.admin-lead-inline .hub-button { justify-content: center; gap: 7px; min-height: 40px; }
-.admin-lead-link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
-.admin-lead-link .hub-text-link { gap: 5px; font-size: 11px; }
-.admin-lead-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
-.admin-lead-message { padding: 12px 14px; border-left: 2px solid color-mix(in srgb, var(--hub-red) 40%, var(--hub-line)); border-radius: 0 10px 10px 0; background: var(--hub-soft); font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
-
-/* History: log a call, a tour, a note; then everything that's happened, newest first. */
-.admin-lead-composer { display: grid; gap: 10px; margin-bottom: 18px; }
-.admin-lead-composer .admin-segmented { justify-self: start; }
-.admin-lead-composer textarea.admin-text-input { min-height: 84px; }
-.admin-lead-composer .hub-button { justify-self: end; justify-content: center; gap: 7px; min-height: 38px; }
-.admin-lead-timeline li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--hub-line); }
-.admin-lead-timeline li:first-child { border-top: 0; padding-top: 0; }
-.admin-lead-note-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--hub-soft); color: var(--hub-muted); }
-.admin-lead-timeline li[data-kind="stage"] .admin-lead-note-icon { background: color-mix(in srgb, var(--hub-red) 9%, transparent); color: var(--hub-red); }
-.admin-lead-timeline li[data-kind="enquiry"] .admin-lead-note-icon { background: color-mix(in srgb, var(--hub-green) 11%, transparent); color: var(--hub-green); }
-.admin-lead-note-meta { color: var(--hub-muted); font-size: 10px; }
-.admin-lead-note-meta strong { color: var(--hub-ink); font-weight: 500; }
-.admin-lead-note-body { margin-top: 4px; font-size: 12px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .admin-lead-owner, .admin-lead-why fieldset { grid-template-columns: minmax(0, 1fr); } .admin-lead-path button { font-size: 11.5px; } }
 
 /* Add a lead. */
 .admin-lead-dialog { max-width: 680px !important; }
 .admin-lead-form { gap: 18px; }
+.admin-lead-form .admin-form-label { font-size: 13px; }
+.admin-lead-form .admin-form-label small { font-size: 12px; }
+.admin-lead-form .admin-text-input { font-size: 14px; }
+.admin-lead-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
 .admin-lead-form select.admin-text-input { cursor: pointer; }
 
 @media (max-width: 560px) {
   .admin-lead-grid { grid-template-columns: minmax(0, 1fr); }
-  .admin-lead-steps .admin-lead-lost { margin-left: 0; }
-}
+  }
 
 /* Insights: the leads funnel, across the full width, splitting into two columns when there's room. */
 
@@ -1520,7 +1506,6 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .dark .admin-inductions[data-waiting] { border-color: transparent; background: var(--hub-paper); }
 .dark .admin-schedule li[data-phase="in_use"] { background: color-mix(in srgb, var(--hub-soft) 38%, transparent); }
 .dark .admin-panel-foot { background: transparent; }
-.dark .admin-member-head { background: none; }
 .dark .admin-line-track { background-color: var(--hub-bg); }
 .dark .admin-line-booking[data-kind="upcoming"] .admin-line-face { background: var(--hub-paper); color: var(--hub-ink); }
 .dark .admin-line-free li { border-color: transparent; background: color-mix(in srgb, var(--hub-soft) 50%, transparent); }

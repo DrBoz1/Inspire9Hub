@@ -157,31 +157,6 @@ export async function moveLeadStage(leadId: string, to: LeadStage, lostReason?: 
   return { saved, note };
 }
 
-export async function addLeadNote(leadId: string, kind: string, body: string): Promise<LeadUpdate> {
-  const who = await signedInStaff();
-  if (!who.ok) return { error: who.error };
-  if (!isUuid(leadId)) return { error: MISSING };
-  const checked = validateNote(kind, body);
-  if ("error" in checked) return checked;
-
-  const db = createAdminClient();
-  const { data: noteRow, error: noteError } = await db
-    .from("lead_notes")
-    .insert({ lead_id: leadId, kind: checked.kind, body: checked.body, author_id: who.actor.id, author_name: who.name })
-    .select(NOTE_COLUMNS)
-    .single();
-  if (noteError) {
-    if (noteError.code === "23503") return { error: MISSING };
-    return { error: friendly(noteError, "Couldn’t save that. Please try again.") };
-  }
-
-  const now = new Date().toISOString();
-  const { data, error } = await db.from("leads").update({ last_activity_at: now, updated_at: now }).eq("id", leadId).select(LEAD_COLUMNS).maybeSingle();
-  if (error || !data) return { error: error ? friendly(error, "Saved, but the lead didn’t update. Refresh the page.") : MISSING };
-  refresh();
-  return { saved: toLead(data as RawLead), note: toLeadNote(noteRow as RawLeadNote) };
-}
-
 export type LogResult = { error: string } | { saved: Lead; notes: LeadNote[] };
 
 /**

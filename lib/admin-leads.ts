@@ -21,15 +21,6 @@ export const STAGE_LABELS: Record<LeadStage, string> = {
   won: "Won",
   lost: "Lost",
 };
-/** Matches hub-status-badge colours, so a stage reads the same as a status elsewhere. */
-export const STAGE_TONES: Record<LeadStage, string> = {
-  new: "pending",
-  contacted: "inactive",
-  tour_booked: "inactive",
-  trial: "inactive",
-  won: "confirmed",
-  lost: "cancelled",
-};
 
 export const INTERESTS = {
   hot_desk: "Hot desk",

@@ -6,9 +6,9 @@ import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { INTERESTS, SOURCES, STAGE_LABELS, boardLine, matchesFilter, nextStep, searchLeads, sortForBoard, whenLabel, type Lead, type LeadFilter } from "@/lib/admin-leads";
 import { initialsOf } from "@/lib/member-forms";
-import { addLead, addLeadNote, convertLead, getLeadTimeline, moveLeadStage, updateLeadDetails, type AddLeadResult } from "./actions";
+import { addLead, convertLead, getLeadTimeline, logLeadUpdate, moveLeadStage, updateLeadDetails, type AddLeadResult } from "./actions";
 import { AddLeadDialog } from "./AddLeadDialog";
-import { LeadSheet, type LeadActions } from "./LeadSheet";
+import { LeadPanel, type LeadActions } from "./LeadPanel";
 import { LeadStages } from "./LeadStages";
 import { LeadTodo } from "./LeadTodo";
 import type { StaffOption } from "./leads-data";
@@ -17,7 +17,7 @@ const SERVER_ACTIONS: LeadActions & { add: (data: FormData) => Promise<AddLeadRe
   add: addLead,
   timeline: getLeadTimeline,
   move: moveLeadStage,
-  note: addLeadNote,
+  log: logLeadUpdate,
   details: updateLeadDetails,
   convert: convertLead,
 };
@@ -47,13 +47,17 @@ export function LeadsBoard({
   const [openId, setOpenId] = useState<string | null>(() => (openLeadId && initialLeads.some((l) => l.id === openLeadId) ? openLeadId : null));
   const [adding, setAdding] = useState(false);
   const field = useRef<HTMLInputElement>(null);
+  const opener = useRef<Element | null>(null);
 
   const q = query.trim();
   // A search looks through every lead, whichever stage is picked.
   const rows = sortForBoard(q ? searchLeads(leads, q) : leads.filter((l) => matchesFilter(l, filter)), now);
-  const open = leads.find((l) => l.id === openId) ?? null;
 
   const save = (saved: Lead) => setLeads((list) => (list.some((l) => l.id === saved.id) ? list.map((l) => (l.id === saved.id ? saved : l)) : [saved, ...list]));
+  const open = (id: string) => {
+    opener.current = document.activeElement;
+    setOpenId(id);
+  };
   const close = () => {
     setOpenId(null);
     // Tidy the link it was opened from, so a refresh doesn't reopen it.
@@ -82,7 +86,7 @@ export function LeadsBoard({
         </section>
       ) : (
         <>
-          <LeadTodo leads={leads} now={now} onOpen={setOpenId} />
+          <LeadTodo leads={leads} now={now} onOpen={open} />
           <section className="hub-surface admin-panel admin-people" aria-label="All leads">
             <div className="admin-leads-tools">
               <LeadStages leads={leads} value={q ? null : filter} onPick={(next) => { setQuery(""); setFilter(next); }} />
@@ -99,13 +103,22 @@ export function LeadsBoard({
                 {q ? "Try part of a name, a company, an email or a phone number." : "Pick another stage to see who’s there."}
               </AdminEmpty>
             ) : (
-              <ul>{rows.map((lead) => <li key={lead.id}><LeadRow lead={lead} owner={staff.find((s) => s.id === lead.ownerId)?.name ?? null} now={now} onOpen={() => setOpenId(lead.id)} /></li>)}</ul>
+              <ul>{rows.map((lead) => <li key={lead.id}><LeadRow lead={lead} owner={staff.find((s) => s.id === lead.ownerId)?.name ?? null} now={now} onOpen={() => open(lead.id)} /></li>)}</ul>
             )}
           </section>
         </>
       )}
 
-      {open && <LeadSheet key={open.id} lead={open} staff={staff} today={today} now={now} actions={actions} onSaved={save} onClose={close} />}
+      <LeadPanel
+        lead={leads.find((l) => l.id === openId) ?? null}
+        staff={staff}
+        today={today}
+        now={now}
+        actions={actions}
+        onSaved={save}
+        onClose={close}
+        returnTo={() => { if (opener.current instanceof HTMLElement) opener.current.focus(); }}
+      />
       {adding && <AddLeadDialog today={today} save={actions.add} onClose={() => setAdding(false)} onSaved={(lead) => { save(lead); setOpenId(lead.id); }} />}
     </div>
   );
