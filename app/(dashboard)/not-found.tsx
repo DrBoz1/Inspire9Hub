@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { Compass } from "lucide-react";
 
 /** A missing page inside the hub keeps the sidebar, so nobody has to go back to square one. */

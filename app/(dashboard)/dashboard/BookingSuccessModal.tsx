@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { AlertCircle, ArrowRight, Clock, Download, LifeBuoy, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getBookingById } from "@/app/(dashboard)/bookings/actions";
@@ -143,13 +143,13 @@ export function BookingSuccessDialog({ state, onClose }: { state: SuccessState; 
             </>
           ) : state.phase === "processing" ? (
             <>
-              <Link className="hub-button hub-button-outline" href="/bookings" onClick={onClose}>View bookings</Link>
+              <Link className="hub-button hub-button-outline" href="/bookings">View bookings</Link>
               <button className="hub-button hub-button-primary" onClick={onClose}>Got it</button>
             </>
           ) : state.phase === "attention" ? (
             <>
-              <Link className="hub-button hub-button-outline" href="/support" onClick={onClose}><LifeBuoy size={15} />Get help</Link>
-              <Link className="hub-button hub-button-primary" href="/bookings" onClick={onClose}>View bookings<ArrowRight size={15} /></Link>
+              <Link className="hub-button hub-button-outline" href="/support"><LifeBuoy size={15} />Get help</Link>
+              <Link className="hub-button hub-button-primary" href="/bookings">View bookings<ArrowRight size={15} /></Link>
             </>
           ) : (
             <>

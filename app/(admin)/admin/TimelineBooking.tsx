@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatTime } from "@/features/booking-map/booking/time";
 import { TIMELINE_KINDS, formatBooked, type TimelineBooking as Booking } from "@/lib/admin-dashboard";

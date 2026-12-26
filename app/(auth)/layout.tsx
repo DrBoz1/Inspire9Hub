@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AuthAside } from "./AuthAside";
 import "./auth.css";

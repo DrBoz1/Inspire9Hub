@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/hub-link";
+import { SubmitButton } from "@/components/form-pending";
 import { AlertCircle, ArrowUpRight, Building2, CalendarDays, Check, KeyRound, LifeBuoy, Loader2, LogOut, ShieldCheck } from "lucide-react";
 import { logout, updateProfile } from "@/app/(auth)/actions";
 import { IDLE_FORM, hasErrors, initialsOf, validateProfile, type InductionStage, type ProfileValues } from "@/lib/member-forms";
@@ -152,7 +153,7 @@ export default function ProfileClient({ member, memberSince, bookingCount }: Pro
             <div className="hub-account-row">
               <span className="hub-row-icon"><LogOut size={16} aria-hidden /></span>
               <div><strong>Sign out</strong><span>End your session on this device.</span></div>
-              <form action={logout}><button type="submit" className="hub-button hub-button-outline">Sign out</button></form>
+              <form action={logout}><SubmitButton className="hub-button hub-button-outline">Sign out</SubmitButton></form>
             </div>
           </section>
         </div>

@@ -12,6 +12,7 @@ import "../(dashboard)/member-hub.css";
 import "../(dashboard)/member-pages.css";
 import "../(dashboard)/member-account.css";
 import "./admin.css";
+import "../(dashboard)/click-feedback.css";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();

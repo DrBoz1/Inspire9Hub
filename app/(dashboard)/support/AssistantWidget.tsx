@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { format, parseISO } from "date-fns";
 import { ArrowRight, ArrowUpRight, Check, Download, Loader2, MessageSquareText, Plus, Send, ShieldCheck } from "lucide-react";
 import { ChatsCircleIcon } from "@phosphor-icons/react/dist/csr/ChatsCircle";

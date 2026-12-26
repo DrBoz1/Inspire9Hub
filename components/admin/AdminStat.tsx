@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import type { ReactNode } from "react";
 
 export type AdminTone = "neutral" | "red" | "green" | "amber";

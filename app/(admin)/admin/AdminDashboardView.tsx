@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { ArrowRight, ArrowUpRight, CalendarCheck2, CheckCircle2, DoorOpen } from "lucide-react";
 import { formatCentsAmount } from "@/lib/admin-plans";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";

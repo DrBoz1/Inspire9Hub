@@ -1,0 +1,47 @@
+/* What a click looks like, for members and staff. Links get data-pending from components/hub-link.tsx,
+   forms from components/form-pending.tsx. The basics for plain links are in globals.css. */
+
+/* Pressed: down at once, back up gently. */
+:is(.hub-button, .hub-nav-link, .hub-logout, .hub-filters a, .admin-segmented > *, .admin-picker, .hub-date-choice, .hub-chat-starters button, .hub-chat-suggestions button, .admin-end-presets button, .admin-lead-steps button, .admin-find button, button.admin-reveal):active:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); transition-duration: .06s; }
+:is(.hub-shell, .hub-dialog, [data-slot="sheet-content"]) button:active:not(:disabled, .hub-spaces-map *) { opacity: .7; }
+
+/* Waiting: a line travels under the header, whatever was clicked. The short delay keeps quick pages from flashing. */
+.hub-header { position: relative; }
+html:has([data-pending]) .hub-header::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--hub-red), transparent) 50% 0 / 40% 100% no-repeat; animation: hub-travel 1.1s linear infinite, hub-appear .2s .12s both; }
+button[data-pending] { cursor: progress; animation: hub-waiting .7s .12s ease-in-out infinite alternate; }
+
+/* In a menu or a row of choices, the one you picked is picked straight away. */
+:is(.hub-nav-link, .admin-segmented > a, .hub-tabs > a, .hub-filters a)[data-pending] { animation: none; }
+
+.hub-nav-link { position: relative; }
+.hub-nav-link[data-pending] { background: linear-gradient(120deg, #fff, #ffffff8c); color: var(--hub-red); box-shadow: 0 2px 5px #2a1f1f08, inset 0 0 0 1px #fff; }
+.dark .hub-nav-link[data-pending] { background: var(--hub-soft); color: var(--hub-ink); box-shadow: none; }
+.hub-nav-link[data-pending]::after { content: ""; position: absolute; top: calc(50% - 6px); right: 12px; width: 12px; height: 12px; border: 1.5px solid var(--hub-red); border-right-color: transparent; border-radius: 50%; animation: hub-spin .8s linear infinite, hub-appear .2s .12s both; }
+.hub-nav-link[data-pending] :is(.hub-nav-dot, .admin-nav-count) { visibility: hidden; }
+[data-collapsible="icon"] .hub-nav-link[data-pending]::after { right: calc(50% - 6px); }
+[data-collapsible="icon"] .hub-nav-link[data-pending] > svg { opacity: .2; }
+.hub-sidebar-content:has(.hub-nav-link[data-pending]) .hub-nav-link[data-active="true"]:not([data-pending]) { background: transparent; color: var(--hub-muted); box-shadow: none; }
+.hub-sidebar-content:has(.hub-nav-link[data-pending]) .hub-nav-link[data-active="true"]:not([data-pending]) svg { color: inherit; }
+.hub-sidebar-content:has(.hub-nav-link[data-pending]) .hub-nav-link[data-active="true"]:not([data-pending]) .hub-nav-dot { visibility: hidden; }
+
+.admin-segmented > a[data-pending] { background: var(--hub-lift, #ffffff); color: var(--hub-ink); box-shadow: 0 1px 3px #2a1f1f14; }
+.dark .admin-segmented > a[data-pending] { box-shadow: none; }
+.admin-segmented:has(> a[data-pending]) > [aria-current="page"]:not([data-pending]) { background: transparent; color: var(--hub-muted); box-shadow: none; }
+.hub-tabs > a[data-pending] { color: var(--hub-ink); border-bottom-color: var(--hub-red); }
+.hub-tabs:has(> a[data-pending]) > [data-active="true"]:not([data-pending]) { color: var(--hub-muted); border-bottom-color: transparent; }
+.hub-filters a[data-pending] { color: var(--hub-ink); background: var(--hub-soft); border-color: var(--hub-line); }
+.hub-filters:has(a[data-pending]) [data-active="true"]:not([data-pending]) { color: var(--hub-muted); background: transparent; border-color: transparent; }
+
+/* The results a choice is about to replace step back until the new ones arrive. */
+.admin-panel:has(> :is(.admin-toolbar, .admin-decision-tools, .admin-pagination, .admin-schedule-note) [data-pending]) > :not(.admin-toolbar, .admin-decision-tools, .admin-pagination),
+.admin-compliance:has(> .admin-compliance-bar [data-pending]) > :not(.admin-page-heading, .admin-compliance-bar),
+.admin-insights-page:has(> .admin-insights-filters [data-pending]) > .admin-insights-grid,
+.hub-history:has(> .hub-tabs [data-pending]) > .hub-record-panel,
+.hub-record-panel:has(> :is(.hub-filters, .hub-pagination) [data-pending]) > :is(.hub-record-row, .hub-empty-state) { opacity: .45; transition: opacity .2s .12s; }
+
+@keyframes hub-travel { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+@keyframes hub-appear { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html:has([data-pending]) .hub-header::after { background: var(--hub-red); }
+  .hub-nav-link[data-pending]::after { animation: none; }
+}

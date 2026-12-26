@@ -2,10 +2,12 @@
 
 import { LayoutDashboard, BookOpen, CalendarDays, CreditCard, User, LogOut, History, LifeBuoy, Map, ArrowUpRight, MapPin } from "lucide-react";
 import { usePathname } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import Image from "next/image";
 import { logout } from "@/app/(auth)/actions";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "./ui/sidebar";
+import { SubmitButton } from "./form-pending";
+import { useCloseMenu } from "./use-close-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { INDUCTION_STATUS } from "@/lib/constants";
 import { FloorplanPreview } from "./floorplan-preview";
@@ -19,11 +21,11 @@ type MemberProfile = {
 
 export function AppSidebar({ userProfile }: { userProfile: MemberProfile | null }) {
   const pathname = usePathname();
-  const { state, isMobile, setOpenMobile } = useSidebar();
+  const { state, isMobile } = useSidebar();
   const isCollapsed = !isMobile && state === "collapsed";
   const status = userProfile?.induction_status;
   const hideInduction = status === INDUCTION_STATUS.COMPLETE || status === INDUCTION_STATUS.SUBMITTED;
-  const closeMobile = () => { if (isMobile) setOpenMobile(false); };
+  const closeMenu = useCloseMenu();
   const initials = userProfile?.full_name?.split(" ").filter(Boolean).slice(0, 2).map(n => n[0]).join("").toUpperCase() || "I9";
   const groups = [
     { label: "Your workspace", items: [
@@ -43,7 +45,7 @@ export function AppSidebar({ userProfile }: { userProfile: MemberProfile | null 
   return (
     <Sidebar variant="floating" collapsible="icon" className="hub-sidebar">
       {!isCollapsed && <SidebarHeader className="hub-sidebar-header">
-        <Link href="/dashboard" onClick={closeMobile} aria-label="Inspire9 Hub home" className="hub-brand">
+        <Link href="/dashboard" onClick={closeMenu} aria-label="Inspire9 Hub home" className="hub-brand">
             <Image src="/images/inspire9Logo.png" alt="Inspire9" width={132} height={70} className="h-auto w-[132px]" priority />
             <span className="hub-brand-caption">The member hub</span>
         </Link>
@@ -56,7 +58,7 @@ export function AppSidebar({ userProfile }: { userProfile: MemberProfile | null 
               const active = pathname === item.url || pathname.startsWith(`${item.url}/`);
               return <SidebarMenuItem key={item.url}>
                 <SidebarMenuButton asChild tooltip={item.title} isActive={active} className="hub-nav-link">
-                  <Link href={item.url} onClick={closeMobile} aria-current={active ? "page" : undefined} aria-label={isCollapsed ? item.title : undefined}>
+                  <Link href={item.url} onClick={closeMenu} aria-current={active ? "page" : undefined} aria-label={isCollapsed ? item.title : undefined}>
                     <item.icon size={18} strokeWidth={1.7} aria-hidden />
                     {!isCollapsed && <><span>{item.title}</span>{active && <span className="hub-nav-dot" aria-hidden />}</>}
                   </Link>
@@ -65,21 +67,21 @@ export function AppSidebar({ userProfile }: { userProfile: MemberProfile | null 
             })}
           </SidebarMenu>
         </div>)}
-        {!isCollapsed && <Link href="/spaces" onClick={closeMobile} className="hub-location-card">
+        {!isCollapsed && <Link href="/spaces" onClick={closeMenu} className="hub-location-card">
           <div className="hub-location-top"><span><MapPin size={13} /> Your place to connect</span><ArrowUpRight size={16} /></div>
           <FloorplanPreview />
           <div className="hub-location-bottom"><div><strong>Find your space</strong><span>Explore Level 1</span></div><span className="hub-round-arrow"><ArrowUpRight size={15} /></span></div>
         </Link>}
       </SidebarContent>
       <SidebarFooter className="hub-sidebar-footer">
-        <Link href="/profile" onClick={closeMobile} className="hub-member" aria-label="View your profile">
+        <Link href="/profile" onClick={closeMenu} className="hub-member" aria-label="View your profile">
           <Avatar className="h-9 w-9 rounded-full">
             <AvatarImage src={userProfile?.avatar_url ?? undefined} alt="" />
             <AvatarFallback className="hub-avatar">{initials}</AvatarFallback>
           </Avatar>
           {!isCollapsed && <span className="hub-member-copy"><strong>{userProfile?.full_name || "New member"}</strong><span><i data-active={userProfile?.member_status === "Active"} />{userProfile?.member_status || "Inactive"} member</span></span>}
         </Link>
-        <form action={logout}><button type="submit" className="hub-logout" aria-label="Log out" title="Log out"><LogOut size={16} /></button></form>
+        <form action={logout}><SubmitButton className="hub-logout" aria-label="Log out" title="Log out"><LogOut size={16} /></SubmitButton></form>
       </SidebarFooter>
     </Sidebar>
   );

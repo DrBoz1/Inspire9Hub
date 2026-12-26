@@ -6,7 +6,7 @@ import { memberDiscountPercent } from "@/lib/billing/member-discount";
 import { cancelPendingBooking } from "./actions";
 import { INDUCTION_STATUS } from "@/lib/constants";
 import { Clock, ArrowRight, Lock } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { getLocalDayBoundsUTC, HUB_TIMEZONE } from "@/lib/datetime";
 import BookingsHero from "./BookingsHero";
 import { DayPassCard } from "./DayPassCard";

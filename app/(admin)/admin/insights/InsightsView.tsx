@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { ArrowUpRight, CalendarCheck2, CalendarX2, Clock, CloudSun, DoorOpen, Download, Gauge, Inbox, Info, TriangleAlert, Trophy, Users, type LucideIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminSegmented } from "@/components/admin/AdminToolbar";
