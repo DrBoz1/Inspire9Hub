@@ -92,6 +92,14 @@ export function parsePrice(raw: unknown): { value: number } | { error: string } 
   return { value };
 }
 
+/**
+ * What a room normally costs: the regular price while it's on offer, otherwise
+ * what it costs now. A regular price at or below today's is left over from an
+ * older price, and a drop measured from it would never show.
+ */
+export const normalPrice = (room: Pick<AdminRoom, "price_per_hour" | "regular_price_per_hour">) =>
+  getPriceDropInfo(room.price_per_hour, room.regular_price_per_hour)?.regularPrice ?? room.price_per_hour;
+
 /** What members will see once this price is saved. */
 export function pricePreview(price: number, room: Pick<AdminRoom, "price_per_hour" | "regular_price_per_hour">, setAsRegular: boolean) {
   const regular = setAsRegular ? price : room.regular_price_per_hour ?? room.price_per_hour;
