@@ -57,13 +57,12 @@ export function parseDayPrice(raw: unknown): { value: number } | { error: string
   return { value };
 }
 
-const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
-
-/** One sentence for the panel: what members can buy right now. */
+/** One sentence for the card: what members can buy right now, and how that changes. The price is shown above it. */
 export function deskPriceNote(summary: DeskSummary): string {
   if (summary.total === 0) return "No desks yet. Run the day pass migration to add them.";
-  if (summary.onSale === 0) return `${summary.total} desks, none on sale. Set a day price to open them for booking.`;
-  const scope = summary.onSale === summary.total ? `All ${summary.total} desks` : `${summary.onSale} of ${summary.total} desks`;
-  if (summary.mixed) return `${scope} on sale, from ${money(summary.price!)} a day. Saving a price puts them all on the same one.`;
-  return `${scope} on sale at ${money(summary.price!)} a day.`;
+  if (summary.onSale === 0) return `Set a day price and members can book any of the ${summary.total} desks.`;
+  const scope = summary.onSale === summary.total ? `All ${summary.total} desks are` : `${summary.onSale} of ${summary.total} desks are`;
+  if (summary.mixed) return `${scope} on sale, at different prices. A new price puts them all on the same one.`;
+  if (summary.onSale < summary.total) return `${scope} on sale. Setting the price again includes the rest.`;
+  return `${scope} on sale. A day pass covers opening to closing.`;
 }

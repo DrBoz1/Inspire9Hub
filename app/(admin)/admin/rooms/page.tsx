@@ -13,7 +13,7 @@ export default async function AdminRoomsPage() {
   return (
     <div className="hub-page admin-rooms-page">
       <AdminPageHeader title="Space management" description={roomsLine(rooms)} />
-      {/* Desks are priced by the day, all together; rooms are priced one at a time. */}
+      {/* Desks are priced by the day, all together; rooms by the hour, one at a time. */}
       {desks.total > 0 && <DesksPanel desks={desks} />}
       <RoomsBoard rooms={rooms} />
     </div>

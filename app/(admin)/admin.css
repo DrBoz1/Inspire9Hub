@@ -704,24 +704,43 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 .admin-switch:focus-visible { outline: 2px solid var(--hub-red); outline-offset: 3px; }
 
 /* Space management */
-.admin-rooms-page { font-size: 14px; }
-/* Desks: sold as day passes, all at one price, so one panel does the lot. */
-.admin-desks { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 28px; margin-bottom: 18px; padding: 20px 22px; }
-.admin-desks-copy { min-width: 0; flex: 1 1 280px; }
-.admin-desks .hub-eyebrow { display: inline-flex; align-items: center; gap: 6px; }
-.admin-desks .hub-eyebrow svg { color: var(--hub-amber); }
-.admin-desks h2 { margin-top: 7px; font-size: 19px; font-weight: 500; letter-spacing: -.035em; }
-.admin-desks-note { margin-top: 6px; color: var(--hub-muted); font-size: 11px; line-height: 1.7; }
-.admin-desks-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-.admin-desks-field { display: grid; gap: 7px; font-size: 11px; }
-.admin-desks-input { display: flex; align-items: center; gap: 2px; width: 124px; min-height: 38px; padding: 0 12px; border: 1px solid var(--hub-line); border-radius: 8px; background: var(--hub-well, var(--hub-paper)); }
-.admin-desks-input:focus-within { border-color: color-mix(in srgb, var(--hub-ink) 30%, var(--hub-line)); }
-.admin-desks-input i { color: var(--hub-muted); font-size: 12px; font-style: normal; }
-.admin-desks-input input { width: 100%; border: 0; background: none; color: var(--hub-ink); font-size: 13px; font-variant-numeric: tabular-nums; outline: none; }
-.admin-desks-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.admin-desks-buttons .hub-button { gap: 8px; min-height: 38px; font-size: 11px; }
-.admin-desks .hub-inline-error { flex-basis: 100%; margin-top: 0; }
-@media (max-width: 720px) { .admin-desks-form, .admin-desks-buttons { width: 100%; }.admin-desks-buttons .hub-button { flex: 1 1 auto; justify-content: center; } }
+.admin-rooms-page { container: spaces / inline-size; font-size: 14px; }
+/* Hot desks: sold as day passes, all at one price, on the page's lead card. */
+.admin-desks { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 28px 48px; margin-bottom: 20px; padding: 26px 34px 28px 28px; border-radius: 17px; background: var(--lead); color: var(--lead-text); }
+.admin-desks h2 { color: var(--lead-ink); font-size: 18px; font-weight: 500; letter-spacing: -.025em; }
+.admin-desks-now { margin-top: 10px; font-size: 16px; }
+.admin-desks-now strong { color: var(--lead-ink); font-size: 38px; font-weight: 500; letter-spacing: -.04em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.admin-desks-now + p { max-width: 50ch; margin-top: 6px; line-height: 1.55; }
+.admin-desks form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.admin-desks-price { display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 15px; border-radius: 10px; background: var(--lead-track); color: var(--lead-ink); font-size: 16px; }
+.admin-desks-price:focus-within { outline: 2px solid var(--lead-ink); outline-offset: 1px; }
+.admin-desks-price i { font-style: normal; }
+.admin-desks-price input { width: 58px; background: none; font-variant-numeric: tabular-nums; caret-color: var(--lead-now); }
+.hub-shell .admin-desks-price input:focus-visible { outline: none; }
+.admin-desks-price input::placeholder { color: var(--lead-muted); opacity: 1; }
+.admin-desks-price small { color: var(--lead-text); font-size: 13px; }
+.admin-desks button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 0 18px; border-radius: 10px; color: var(--lead-ink); font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background .15s; }
+.admin-desks button:hover { background: var(--lead-track); }
+.admin-desks button[data-main] { background: var(--lead-ink); color: var(--lead); }
+.admin-desks button[data-main]:hover { background: color-mix(in srgb, var(--lead-ink) 88%, var(--lead)); }
+.admin-desks button:disabled { cursor: default; }
+.admin-desks button[data-main]:disabled:not(:has(.hub-spin)) { background: var(--lead-line); color: var(--lead-text); }
+.hub-shell .admin-desks button:focus-visible { outline: 2px solid var(--lead-ink); outline-offset: 2px; }
+.admin-desks-error { margin-top: 12px; color: var(--lead-bad); }
+.admin-desks-map { display: grid; grid-template-columns: repeat(3, auto); gap: 20px 26px; }
+.admin-desks-map li { display: grid; justify-items: center; gap: 7px; font-size: 12px; }
+.admin-desks-map div { display: grid; grid-template-columns: repeat(3, 20px); gap: 4px; }
+.admin-desks-map i { height: 14px; border-radius: 4px; background: var(--lead-line); transition: background .25s ease-out; }
+.admin-desks-map i[data-on] { background: var(--lead-later); }
+@container spaces (max-width: 620px) {
+  .admin-desks { grid-template-columns: minmax(0, 1fr); padding: 22px 20px 24px; }
+  .admin-desks button { flex: 1; }
+  .admin-desks-map { grid-template-columns: repeat(6, auto); justify-content: space-between; order: -1; gap: 8px; }
+  .admin-desks-map div { grid-template-columns: repeat(3, 10px); gap: 2px; }
+  .admin-desks-map i { height: 8px; border-radius: 2.5px; }
+}
+
+/* Rooms */
 .admin-rooms > header { padding: 22px 26px 14px; }
 .admin-rooms h2 { font-size: 18px; font-weight: 500; letter-spacing: -.025em; }
 .admin-rooms > header p { margin-top: 3px; color: var(--hub-muted); line-height: 1.5; }

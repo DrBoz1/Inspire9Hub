@@ -61,18 +61,18 @@ describe("deskPriceNote", () => {
   });
 
   it("says how to open them when none is on sale", () => {
-    expect(note([desk({ price_per_day: null })])).toMatch(/none on sale/);
+    expect(note([desk({ price_per_day: null }), desk({ id: "d2", price_per_day: null })])).toBe("Set a day price and members can book any of the 2 desks.");
   });
 
-  it("says the price when they all share one", () => {
-    expect(note([desk(), desk({ id: "d2" })])).toBe("All 2 desks on sale at $35 a day.");
+  it("says what a pass covers when they're all on sale", () => {
+    expect(note([desk(), desk({ id: "d2" })])).toBe("All 2 desks are on sale. A day pass covers opening to closing.");
   });
 
   it("counts the ones on sale when only some are", () => {
-    expect(note([desk(), desk({ id: "d2", price_per_day: null })])).toBe("1 of 2 desks on sale at $35 a day.");
+    expect(note([desk(), desk({ id: "d2", price_per_day: null })])).toBe("1 of 2 desks are on sale. Setting the price again includes the rest.");
   });
 
   it("warns that saving levels different prices", () => {
-    expect(note([desk({ price_per_day: 45 }), desk({ id: "d2", price_per_day: 35 })])).toMatch(/from \$35 a day\. Saving a price/);
+    expect(note([desk({ price_per_day: 45 }), desk({ id: "d2", price_per_day: 35 })])).toMatch(/at different prices\. A new price puts them all on the same one/);
   });
 });
