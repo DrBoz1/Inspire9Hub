@@ -1,5 +1,6 @@
 import { calcRefundCents, refundOwed } from "@/lib/refund-policy";
-import { formatLongDay, hubDateKey } from "@/lib/admin-dashboard";
+import { bookingPhase, formatLongDay, hubDateKey } from "@/lib/admin-dashboard";
+import { isDeskRow } from "@/lib/spaces";
 import { addDaysToKey } from "@/features/booking-map/zoned-time";
 
 export type ScheduleFilter = "upcoming" | "today" | "past" | "cancelled" | "all";
@@ -69,8 +70,9 @@ export type RawScheduleBooking = {
   /** Added by add_booking_audit_columns.sql. */
   cancelled_at?: string | null;
   cancel_reason?: string | null;
-  workspaces?: Maybe<{ name?: string | null; location?: string | null }>;
-  members?: Maybe<{ full_name?: string | null; email?: string | null }>;
+  workspace_id?: string | null;
+  workspaces?: Maybe<{ name?: string | null; kind?: string | null; space_group?: string | null }>;
+  members?: Maybe<{ full_name?: string | null; email?: string | null; mobile_number?: string | null }>;
   payments?: Maybe<RawPayment>;
 };
 
@@ -88,10 +90,13 @@ export type ScheduleRow = {
   start: string;
   end: string;
   status: string;
+  roomId: string | null;
   room: string;
-  location: string | null;
+  /** A hot desk booked as a day pass, not a room booked by the hour. */
+  desk: boolean;
   member: string;
   email: string | null;
+  mobile: string | null;
   payment: PaymentSummary;
   cancelledAt: string | null;
   cancelReason: string | null;
@@ -116,14 +121,24 @@ export function toScheduleRow(row: RawScheduleBooking): ScheduleRow {
     start: row.start_date_time,
     end: row.end_date_time,
     status: row.booking_status,
+    roomId: row.workspace_id ?? null,
     room: room?.name?.trim() || "Room",
-    location: room?.location?.trim() || null,
+    desk: room ? isDeskRow(room) : false,
     member: member?.full_name?.trim() || "Member",
     email: member?.email?.trim() || null,
+    mobile: member?.mobile_number?.trim() || null,
     payment: summarisePayments(row.payments),
     cancelledAt: row.cancelled_at ?? null,
     cancelReason: row.cancel_reason ?? null,
   };
+}
+
+/** Only what's out of the ordinary is labelled. A paid, confirmed booking says nothing. */
+export function bookingFlag(row: ScheduleRow, now: Date): { tone: "red" | "amber" | "plain"; text: string } | null {
+  if (row.payment.state === "refund_failed") return { tone: "red", text: "Refund failed" };
+  if (row.status === "cancelled") return { tone: "plain", text: row.payment.state === "refunded" ? `Refunded ${dollars(row.payment.refunded ?? row.payment.amount)}` : "Cancelled" };
+  if (row.status === "pending") return { tone: "amber", text: "Awaiting payment" };
+  return bookingPhase(row, now) === "in_use" ? { tone: "red", text: "In use now" } : null;
 }
 
 /** What an admin can do to a booking right now. Mirrors the checks the server actions make. */
@@ -149,6 +164,9 @@ export function refundQuote(row: ScheduleRow) {
 // ─── Formatting ──────────────────────────────────────────────────────────────
 
 export const formatMoney = (amount: number | null) => (amount === null ? "—" : `$${amount.toFixed(2)}`);
+
+/** "$120", or "$37.50" when there are cents: easier to scan down a list than two noughts on every row. */
+export const dollars = (amount: number | null) => (amount === null ? "—" : `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`);
 
 export function durationLabel(start: string, end: string) {
   const minutes = Math.max(0, Math.round((new Date(end).getTime() - new Date(start).getTime()) / 60000));

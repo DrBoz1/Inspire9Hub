@@ -100,10 +100,10 @@ a.admin-stat:hover { border-color: color-mix(in srgb, var(--hub-ink) 16%, var(--
 
 /* Dashboard */
 .admin-dashboard .hub-status-badge { text-transform: none; }
-:is(.admin-dashboard, .admin-insights-page, .admin-compliance) .admin-page-heading { gap: 18px 24px; margin-bottom: 24px; }
-:is(.admin-dashboard, .admin-insights-page, .admin-compliance) .admin-page-heading h1 { margin-top: 0; font-size: 34px; letter-spacing: -.04em; line-height: 1.2; text-wrap: balance; }
-:is(.admin-dashboard, .admin-insights-page, .admin-compliance) .admin-page-lede { margin-top: 6px; font-size: 14px; line-height: 1.5; }
-:is(.admin-dashboard, .admin-insights-page, .admin-compliance) .admin-page-actions .hub-button { min-height: 44px; gap: 10px; padding: 0 18px; border-radius: 10px; font-size: 13px; }
+:is(.admin-dashboard, .admin-insights-page, .admin-compliance, .admin-schedule-page) .admin-page-heading { gap: 18px 24px; margin-bottom: 24px; }
+:is(.admin-dashboard, .admin-insights-page, .admin-compliance, .admin-schedule-page) .admin-page-heading h1 { margin-top: 0; font-size: 34px; letter-spacing: -.04em; line-height: 1.2; text-wrap: balance; }
+:is(.admin-dashboard, .admin-insights-page, .admin-compliance, .admin-schedule-page) .admin-page-lede { margin-top: 6px; font-size: 14px; line-height: 1.5; }
+:is(.admin-dashboard, .admin-insights-page, .admin-compliance, .admin-schedule-page) .admin-page-actions .hub-button { min-height: 44px; gap: 10px; padding: 0 18px; border-radius: 10px; font-size: 13px; }
 
 /* Today at a glance: the day on a dark card, everything else beside it, on the same columns as the panels below. */
 .admin-glance { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }
@@ -178,8 +178,8 @@ a.admin-figure:hover { background: color-mix(in srgb, var(--hub-soft) 60%, trans
 @keyframes admin-live { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--hub-green) 45%, transparent); } 50% { box-shadow: 0 0 0 4px transparent; } }
 
 /* Room timeline: a soft track per booked room, its bookings as cards along it, free rooms as tiles below. */
-.admin-dash-spaces { --rose: #fbe3e4; --rose-ink: #b4161c; }
-.dark .admin-dash-spaces { --rose: var(--hub-lift); --rose-ink: var(--hub-ink); }
+:is(.admin-dash-spaces, .admin-schedule-page, .admin-booking-sheet) { --rose: #fbe3e4; --rose-ink: #b4161c; }
+.dark :is(.admin-dash-spaces, .admin-schedule-page, .admin-booking-sheet) { --rose: var(--hub-lift); --rose-ink: var(--hub-ink); }
 .admin-line-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .admin-line-head .hub-text-link { margin-left: 8px; font-size: 12.5px; }
 .admin-line-count { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 20px; font-size: 12px; font-weight: 500; white-space: nowrap; }
@@ -296,9 +296,9 @@ a.admin-figure:hover { background: color-mix(in srgb, var(--hub-soft) 60%, trans
   .admin-queue a, .admin-upcoming li, .admin-panel-foot { padding-inline: 18px; }
 }
 @media (max-width: 767px) {
-  :is(.admin-dashboard, .admin-insights-page, .admin-compliance) .admin-page-heading { margin-bottom: 20px; }
-  :is(.admin-dashboard, .admin-insights-page, .admin-compliance) .admin-page-heading h1 { font-size: 28px; }
-  :is(.admin-dashboard, .admin-insights-page, .admin-compliance) .admin-page-actions .hub-button { flex: 1 1 auto; gap: 6px; padding: 0 8px; font-size: 12.5px; }
+  :is(.admin-dashboard, .admin-insights-page, .admin-compliance, .admin-schedule-page) .admin-page-heading { margin-bottom: 20px; }
+  :is(.admin-dashboard, .admin-insights-page, .admin-compliance, .admin-schedule-page) .admin-page-heading h1 { font-size: 28px; }
+  :is(.admin-dashboard, .admin-insights-page, .admin-compliance, .admin-schedule-page) .admin-page-actions .hub-button { flex: 1 1 auto; gap: 6px; padding: 0 8px; font-size: 12.5px; }
   .admin-glance, .admin-glance-side { gap: 14px; }
   .admin-today { padding: 20px 18px 14px; }
   .admin-today-head { flex-direction: column; gap: 14px; }
@@ -500,51 +500,105 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 }
 
 /* Booking schedule */
-.admin-schedule-page .hub-status-badge { text-transform: none; }
+/* Rows fold by the room they have, not the window: the menu takes 240px of a tablet. */
+.admin-schedule-page { container: schedule / inline-size; }
+:is(.admin-schedule-page, .admin-booking-sheet) { --warn: color-mix(in srgb, var(--hub-amber) 90%, var(--hub-ink)); --alarm: color-mix(in srgb, var(--hub-red) 85%, var(--hub-ink)); }
 .admin-schedule-page .admin-panel > .admin-toolbar { justify-content: space-between; }
 .admin-schedule-note { padding: 11px 18px; border-bottom: 1px solid var(--hub-line); color: var(--hub-muted); font-size: 11px; }
 .admin-schedule-note a { color: var(--hub-ink); text-decoration: underline; text-underline-offset: 3px; }
-.admin-day + .admin-day { border-top: 1px solid var(--hub-line); }
+.admin-schedule-page .admin-empty p { font-size: 13px; line-height: 1.6; }
+.admin-schedule-page .admin-pagination { font-size: 12.5px; }
+.admin-schedule-page .admin-pagination .hub-button { min-height: 40px; font-size: 12.5px; }
 /* Pinned flush with the top of the scrolling area, so rows never peek out above it through the page padding. */
 .admin-shell { --admin-main-pad-top: 24px; }
 @media (min-width: 1700px) { .admin-shell { --admin-main-pad-top: 32px; } }
 @media (max-width: 1150px) { .admin-shell { --admin-main-pad-top: 22px; } }
 @media (max-width: 767px) { .admin-shell { --admin-main-pad-top: 20px; } }
-.admin-day-head { position: sticky; top: calc(-1 * var(--admin-main-pad-top, 24px)); z-index: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 11px 18px; border-bottom: 1px solid var(--hub-line); background: var(--hub-bg); font-size: 12px; font-weight: 500; }
-.admin-day-head small { color: var(--hub-muted); font-size: 10px; font-weight: 400; }
-.admin-day-head em { margin-left: auto; color: var(--hub-muted); font-size: 10px; font-style: normal; font-weight: 400; }
-.admin-booking { display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(0, 1.15fr) 96px 124px 214px; grid-template-areas: "when what who pay status actions"; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--hub-line); }
-.admin-booking:first-child { border-top: 0; }
-.admin-booking-when { grid-area: when; }
-.admin-booking-what { grid-area: what; min-width: 0; }
-.admin-booking-who { grid-area: who; min-width: 0; }
-.admin-booking-pay { grid-area: pay; }
-.admin-booking > .hub-status-badge { grid-area: status; }
-.admin-booking-actions { grid-area: actions; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.admin-booking-group { padding: 0 10px 12px; }
+.admin-booking-group + .admin-booking-group { border-top: 1px solid var(--hub-line); }
+.admin-booking-group h2 { position: sticky; top: calc(-1 * var(--admin-main-pad-top, 24px)); z-index: 1; padding: 16px 12px 8px; background: var(--hub-paper); font-size: 15px; font-weight: 500; letter-spacing: -.02em; line-height: 1.35; }
+.admin-booking-group h2 > span { margin-left: 10px; color: var(--hub-muted); font-size: .85em; font-weight: 400; letter-spacing: 0; }
+
+.admin-booking-row { display: grid; grid-template-columns: 172px auto minmax(0, 1.1fr) minmax(0, 1fr) 132px 72px auto; align-items: center; gap: 14px; width: 100%; padding: 10px 12px; border-radius: 12px; font-size: 14px; text-align: left; cursor: pointer; transition: background .15s; }
+.admin-booking-row:hover { background: color-mix(in srgb, var(--hub-soft) 65%, transparent); }
+.hub-shell .admin-booking-row:focus-visible { outline-offset: -2px; }
+.admin-booking-row > svg { color: var(--hub-muted); }
+.admin-booking-when { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-booking-when strong { display: block; font-weight: 500; line-height: 1.45; }
+.admin-booking-when small { display: block; color: var(--hub-muted); font-size: 12.5px; line-height: 1.45; }
+.admin-booking-face { display: grid; flex-shrink: 0; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--rose); color: var(--rose-ink); font-size: 12px; font-weight: 500; }
+:is(.admin-booking-who, .admin-booking-room) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-booking-who { font-weight: 500; }
+.admin-booking-room { color: var(--hub-muted); }
+.admin-booking-price { font-variant-numeric: tabular-nums; text-align: right; }
+.admin-booking-row > .admin-flag { justify-self: end; }
 /* Muted, not faded: see-through text would drop below readable contrast. */
-.admin-booking[data-status="cancelled"] :is(.admin-booking-when time, .admin-booking-what strong, .admin-booking-who strong) { color: var(--hub-muted); }
-.admin-booking[data-status="cancelled"] .admin-booking-when time { text-decoration: line-through; }
-.admin-booking-when time { display: block; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.admin-booking-when small { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: var(--hub-muted); font-size: 10px; white-space: nowrap; }
-:is(.admin-booking-what, .admin-booking-who) strong { display: block; overflow: hidden; font-size: 12px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-:is(.admin-booking-what, .admin-booking-who) > :is(span, a) { display: block; margin-top: 3px; overflow: hidden; color: var(--hub-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.admin-booking-who a:hover { color: var(--hub-red); }
-.admin-booking-pay { display: flex; flex-direction: column; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.admin-booking-pay small { color: var(--hub-muted); font-size: 10px; font-weight: 400; }
-.admin-booking-pay[data-state="refund_failed"] small { color: var(--hub-red); font-weight: 500; }
-.admin-booking-actions .hub-button { min-height: 32px; padding: 0 11px; gap: 6px; font-size: 10px; }
-.admin-booking-note { color: var(--hub-muted); font-size: 10px; }
-@container (max-width: 980px) {
-  .admin-booking { grid-template-columns: 124px minmax(0, 1fr) auto; grid-template-areas: "when what status" "when who pay" "actions actions actions"; gap: 8px 14px; }
-  .admin-booking-pay { align-items: flex-end; }
-  .admin-booking-actions:empty { display: none; }
+.admin-booking-row[data-quiet] :is(strong, .admin-booking-who, .admin-booking-price) { color: var(--hub-muted); }
+.admin-booking-row[data-quiet] .admin-booking-face { background: var(--hub-soft); color: var(--hub-muted); }
+.admin-booking-row[data-quiet="cancelled"] .admin-booking-when strong { text-decoration: line-through; }
+.admin-flag { display: inline-flex; align-items: center; width: fit-content; min-height: 26px; padding: 0 11px; border-radius: 20px; background: var(--hub-soft); color: var(--hub-muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.admin-flag[data-tone="amber"] { background: color-mix(in srgb, var(--hub-amber) 13%, transparent); color: var(--warn); }
+.admin-flag[data-tone="red"] { background: color-mix(in srgb, var(--hub-red) 9%, transparent); color: var(--alarm); }
+
+/* One booking, opened */
+.admin-booking-sheet { width: min(460px, 100vw) !important; font-size: 14px; outline: none; }
+.admin-booking-head { padding: 28px 26px 20px; }
+.admin-booking-head [data-slot="sheet-title"] { padding-right: 40px; color: var(--hub-ink); font-size: 26px; font-weight: 500; letter-spacing: -.035em; line-height: 1.2; }
+.admin-booking-head [data-slot="sheet-description"] { margin-top: 8px; color: var(--hub-muted); font-size: 14px; line-height: 1.55; }
+.admin-booking-head > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.admin-booking-body { flex: 1; min-height: 0; padding: 0 26px 24px; overflow-y: auto; overscroll-behavior: contain; }
+.admin-booking-person { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 14px; padding: 18px 0 10px; border-top: 1px solid var(--hub-line); }
+.admin-booking-face[data-size="large"] { width: 48px; height: 48px; font-size: 15px; }
+.admin-booking-person h3 { font-size: 16px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.admin-booking-person div > a { color: var(--hub-muted); font-size: 13px; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 4px; }
+.admin-booking-person div > a:hover { color: var(--hub-ink); }
+.admin-booking-person ul { grid-column: 1 / -1; margin-top: 10px; }
+.admin-booking-person li a { display: flex; align-items: center; gap: 11px; min-height: 44px; }
+.admin-booking-person li span { min-width: 0; overflow-wrap: anywhere; }
+.admin-booking-person li a:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.admin-booking-person svg { flex-shrink: 0; color: var(--hub-muted); }
+.admin-booking-money { padding: 6px 0; border-top: 1px solid var(--hub-line); }
+.admin-booking-money > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 11px 0; }
+.admin-booking-money dt { color: var(--hub-muted); }
+.admin-booking-money dt + dd { font-weight: 500; font-variant-numeric: tabular-nums; }
+.admin-booking-money dd + dd { grid-column: 1 / -1; max-width: 46ch; color: var(--hub-muted); font-size: 13px; line-height: 1.5; }
+.admin-booking-money [data-strong] dt + dd { color: var(--alarm); font-size: 18px; }
+.admin-booking-note { padding: 16px 0; border-top: 1px solid var(--hub-line); color: var(--hub-muted); line-height: 1.55; }
+.admin-booking-foot { padding: 18px 26px 22px; border-top: 1px solid var(--hub-line); }
+.admin-booking-foot h3 { font-size: 16px; font-weight: 500; letter-spacing: -.015em; outline: none; }
+.admin-booking-foot > p { margin-top: 6px; color: var(--hub-muted); line-height: 1.55; }
+.admin-booking-foot > .hub-inline-error { margin: 12px 0 0; color: var(--alarm); }
+.admin-booking-buttons { display: flex; gap: 10px; }
+* + .admin-booking-buttons { margin-top: 16px; }
+.admin-booking-buttons .hub-button { flex: 1; justify-content: center; gap: 9px; min-height: 46px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; }
+.admin-booking-buttons .hub-button:disabled:has(.hub-spin) { opacity: .85; }
+.admin-refund-choice { display: grid; gap: 8px; margin-top: 12px; }
+.admin-refund-choice label { display: flex; gap: 12px; padding: 13px 14px; border: 1px solid var(--hub-line); border-radius: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+.admin-refund-choice label:hover { border-color: color-mix(in srgb, var(--hub-ink) 25%, var(--hub-line)); }
+.admin-refund-choice label[data-on] { border-color: var(--hub-ink); background: color-mix(in srgb, var(--hub-soft) 60%, transparent); }
+.admin-refund-choice label:has(:focus-visible) { outline: 2px solid var(--hub-red); outline-offset: 2px; }
+.admin-refund-choice input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; outline: none; accent-color: #e31e24; }
+.admin-refund-choice strong { display: block; font-weight: 500; }
+.admin-refund-choice small { display: block; margin-top: 1px; color: var(--hub-muted); font-size: 13px; line-height: 1.5; }
+
+@container schedule (max-width: 860px) {
+  .admin-booking-row { grid-template-columns: 154px minmax(0, 1fr) minmax(0, .9fr) 128px 56px auto; gap: 10px; }
+  .admin-booking-row > .admin-booking-face { display: none; }
 }
-@container (max-width: 560px) {
-  .admin-booking { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "when status" "what what" "who who" "pay pay" "actions actions"; gap: 8px 12px; padding: 14px 16px; }
-  .admin-booking-pay { flex-direction: row; align-items: baseline; gap: 6px; }
-  .admin-booking-actions { justify-content: stretch; }
-  .admin-booking-actions .hub-button { flex: 1; justify-content: center; }
-  .admin-day-head { padding-inline: 16px; }
+@container schedule (max-width: 700px) {
+  /* Time first: the list is in time order, so that's what the eye runs down. */
+  .admin-booking-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 1px 10px; padding: 12px; }
+  .admin-booking-when { grid-row: 1; grid-column: 1; }
+  .admin-booking-when small { display: none; }
+  .admin-booking-who { grid-row: 2; grid-column: 1; font-weight: 400; }
+  .admin-booking-room { grid-row: 3; grid-column: 1; font-size: 13px; }
+  .admin-booking-price { grid-row: 1; grid-column: 2; }
+  .admin-booking-row > .admin-flag { grid-row: 2 / span 2; grid-column: 2; align-self: center; min-height: 23px; padding: 0 9px; }
+  .admin-booking-row > svg { grid-row: 1 / span 3; grid-column: 3; }
+}
+@media (max-width: 767px) {
+  .admin-booking-group { padding-inline: 6px; }
+  :is(.admin-booking-head, .admin-booking-body, .admin-booking-foot) { padding-inline: 20px; }
 }
 
 /* Switch */

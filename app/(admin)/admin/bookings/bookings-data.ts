@@ -33,12 +33,12 @@ export async function loadSchedule(params: { filter?: string; page?: string; q?:
   const { startUTC, endUTC } = getLocalDayBoundsUTC(HUB_TIMEZONE, now);
   const bounds = { now: now.toISOString(), dayStart: startUTC, dayEnd: endUTC };
 
-  const members = q ? "members!inner(full_name, email)" : "members(full_name, email)";
+  const members = q ? "members!inner(full_name, email, mobile_number)" : "members(full_name, email, mobile_number)";
   let query = scoped(
     supabase
       .from("bookings")
       // `*` because cancelled_at and cancel_reason only exist once add_booking_audit_columns.sql has run.
-      .select(`*, workspaces(name, location), ${members}, payments(amount, payment_status, refunded_amount, stripe_payment_intent_id)`, { count: "exact" }),
+      .select(`*, workspaces(name, kind, space_group), ${members}, payments(amount, payment_status, refunded_amount, stripe_payment_intent_id)`, { count: "exact" }),
     filter,
     bounds,
   );

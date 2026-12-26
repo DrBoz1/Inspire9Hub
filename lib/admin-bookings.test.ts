@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  bookingFlag,
+  dollars,
   durationLabel,
   filterConditions,
   formatMoney,
@@ -17,8 +19,8 @@ import {
 // Tuesday 15 September 2026, 2:30pm in Melbourne (UTC+10).
 const NOW = new Date("2026-09-15T04:30:00Z");
 const row = (o: Partial<ScheduleRow> = {}): ScheduleRow => ({
-  id: "b1", start: "2026-09-16T00:00:00Z", end: "2026-09-16T02:00:00Z", status: "confirmed", room: "Dream Room", location: "Level 1",
-  member: "Alex Chen", email: "alex@northwind.com", payment: { state: "paid", amount: 24, refunded: null, canRefundOnline: true }, cancelledAt: null, cancelReason: null, ...o,
+  id: "b1", start: "2026-09-16T00:00:00Z", end: "2026-09-16T02:00:00Z", status: "confirmed", roomId: "r1", room: "Dream Room", desk: false,
+  member: "Alex Chen", email: "alex@northwind.com", mobile: null, payment: { state: "paid", amount: 24, refunded: null, canRefundOnline: true }, cancelledAt: null, cancelReason: null, ...o,
 });
 
 describe("filters, search and links", () => {
@@ -61,10 +63,31 @@ describe("payments", () => {
   });
 
   it("reads a booking row and keeps the payment id out of it", () => {
-    const r = toScheduleRow({ id: "b1", start_date_time: "s", end_date_time: "e", booking_status: "confirmed", workspaces: [{ name: "Dream Room", location: " " }], members: { full_name: "Alex", email: "a@x.com" }, payments: [{ payment_status: "paid", amount: 24, stripe_payment_intent_id: "pi_secret" }] });
-    expect(r).toMatchObject({ room: "Dream Room", location: null, member: "Alex", payment: { state: "paid", canRefundOnline: true } });
+    const r = toScheduleRow({ id: "b1", start_date_time: "s", end_date_time: "e", booking_status: "confirmed", workspace_id: "r1", workspaces: [{ name: "Dream Room", kind: "meeting" }], members: { full_name: "Alex", email: "a@x.com", mobile_number: " " }, payments: [{ payment_status: "paid", amount: 24, stripe_payment_intent_id: "pi_secret" }] });
+    expect(r).toMatchObject({ roomId: "r1", room: "Dream Room", desk: false, member: "Alex", mobile: null, payment: { state: "paid", canRefundOnline: true } });
     expect(JSON.stringify(r)).not.toContain("pi_secret");
     expect(r).toMatchObject({ cancelledAt: null, cancelReason: null });
+  });
+});
+
+describe("labels", () => {
+  it("says nothing about an ordinary booking", () => {
+    expect(bookingFlag(row(), NOW)).toBeNull();
+    expect(bookingFlag(row({ start: "2026-09-14T00:00:00Z", end: "2026-09-14T02:00:00Z" }), NOW)).toBeNull();
+  });
+
+  it("names what's out of the ordinary, money owed first", () => {
+    const text = (o: Partial<ScheduleRow>) => bookingFlag(row(o), NOW)?.text;
+    const pay = (state: ScheduleRow["payment"]["state"], refunded: number | null = null) => ({ state, amount: 24, refunded, canRefundOnline: true });
+    expect(text({ status: "cancelled", payment: pay("refund_failed") })).toBe("Refund failed");
+    expect(text({ status: "cancelled", payment: pay("refunded", 12) })).toBe("Refunded $12");
+    expect(text({ status: "cancelled" })).toBe("Cancelled");
+    expect(text({ status: "pending", payment: pay("unpaid") })).toBe("Awaiting payment");
+    expect(text({ start: "2026-09-15T04:00:00Z", end: "2026-09-15T05:00:00Z" })).toBe("In use now");
+  });
+
+  it("tells a day pass from a room", () => {
+    expect(toScheduleRow({ id: "b", start_date_time: "s", end_date_time: "e", booking_status: "confirmed", workspaces: { name: "Desk A1", kind: "desk" } }).desk).toBe(true);
   });
 });
 
@@ -110,6 +133,7 @@ describe("what an admin can do", () => {
 describe("formatting and grouping", () => {
   it("formats money and durations", () => {
     expect([formatMoney(24), formatMoney(12.5), formatMoney(null)]).toEqual(["$24.00", "$12.50", "—"]);
+    expect([dollars(24), dollars(12.5), dollars(0), dollars(null)]).toEqual(["$24", "$12.50", "$0", "—"]);
     expect([durationLabel("2026-09-16T00:00:00Z", "2026-09-16T00:45:00Z"), durationLabel("2026-09-16T00:00:00Z", "2026-09-16T02:00:00Z"), durationLabel("2026-09-16T00:00:00Z", "2026-09-16T01:30:00Z")])
       .toEqual(["45 min", "2 h", "1 h 30 min"]);
   });
