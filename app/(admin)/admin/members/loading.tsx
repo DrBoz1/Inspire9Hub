@@ -4,24 +4,24 @@ export default function MembersLoading() {
   return (
     <div className="hub-page admin-members-page hub-loading" role="status" aria-busy="true" aria-label="Loading members">
       <div className="admin-page-heading">
-        <div>
-          <Skeleton className="h-2.5 w-20" />
-          <Skeleton className="mt-3 h-9 w-48" />
-          <Skeleton className="mt-3 h-3 w-96 max-w-full" />
-        </div>
-        <div className="admin-page-actions"><Skeleton className="h-10 w-40" /></div>
+        <div><h1>Members<span className="hub-red">.</span></h1><Skeleton className="mt-3 h-3.5 w-56 max-w-full" /></div>
+        <div className="admin-page-actions"><Skeleton className="h-11 w-52 rounded-[10px]" /></div>
       </div>
-      <section className="hub-surface admin-panel">
-        <div className="admin-toolbar"><Skeleton className="h-10 w-80 max-w-full" /><Skeleton className="h-10 w-96 max-w-full" /></div>
-        {Array.from({ length: 7 }, (_, i) => (
-          <div key={i} className="flex items-center gap-4 border-t border-(--hub-line) px-4.5 py-3.5">
-            <Skeleton className="h-8.5 w-8.5 shrink-0 rounded-full" />
-            <div className="flex-1 space-y-2"><Skeleton className="h-3 w-40" /><Skeleton className="h-2.5 w-52" /></div>
-            <Skeleton className="hidden h-3 w-24 md:block" />
-            <Skeleton className="h-5 w-20" />
-            <Skeleton className="h-8 w-24" />
-          </div>
-        ))}
+      <section className="admin-people-today" aria-hidden><header><span className="admin-week-loading" data-wide /></header></section>
+      <section className="hub-surface admin-panel admin-people" aria-hidden>
+        <div className="admin-people-tools"><Skeleton className="h-11 w-[420px] max-w-full rounded-xl" /><Skeleton className="h-10 w-80 max-w-full rounded-xl" /></div>
+        <ul>
+          {Array.from({ length: 7 }, (_, i) => (
+            <li key={i}>
+              <div className="admin-person">
+                <Skeleton className="size-[38px] rounded-full" />
+                <span className="admin-person-name"><Skeleton className="h-3.5 w-36" /><Skeleton className="mt-2 h-3 w-48 max-w-full" /></span>
+                <span className="admin-person-company"><Skeleton className="h-3 w-24" /></span>
+                <span className="admin-person-when"><Skeleton className="h-3 w-32" /></span>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

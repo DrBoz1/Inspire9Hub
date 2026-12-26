@@ -80,7 +80,8 @@ It is built on the Next.js App Router with React Server Components and Server Ac
 | **Memberships** | Plans synced from Stripe, who is on each one, who is leaving, and monthly recurring revenue. |
 | **Compliance** | The induction review queue with approve and reject, and a complete audit trail. |
 | **Space management** | Set each room's price, photo and features, mark a lower price as an offer or as the new normal, and stop a room taking bookings while the ones already made still stand. Hot desks go on sale as day passes at one price. |
-| **Members, announcements, staff** | View any member's bookings, payments and passes; publish notices to the member dashboard; grant or revoke staff access. |
+| **Members** | See who's booked in today, when each member is next in, and who's gone quiet. Open anyone for their bookings, payments, membership, induction and passes. |
+| **Announcements, staff** | Publish notices to the member dashboard; grant or revoke staff access. |
 | **Alerts** | The team inbox hears about new enquiries, new members, cancellations and failed payments. |
 
 ---

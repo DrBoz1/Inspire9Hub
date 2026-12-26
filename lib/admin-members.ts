@@ -165,24 +165,6 @@ export function todayNote(rows: MemberRow[], now: Date): string {
   return next ? `Next is ${next.name}, ${visitDay(next.next!.start, now)} at ${formatClock(new Date(next.next!.start))}.` : "Nobody has anything booked for the days ahead either.";
 }
 
-/** Maps onto the shared status badge colours. */
-export function statusTone(status: string) {
-  if (status === "Active") return "active";
-  if (status === "Suspended") return "cancelled";
-  return "inactive";
-}
-
-export const INDUCTION_LABELS: Record<InductionStage, string> = {
-  complete: "Inducted",
-  under_review: "Awaiting review",
-  not_started: "Not inducted",
-};
-export const INDUCTION_TONES: Record<InductionStage, string> = {
-  complete: "approved",
-  under_review: "pending",
-  not_started: "none",
-};
-
 // ─── Details ─────────────────────────────────────────────────────────────────
 
 export type MemberDetails = {

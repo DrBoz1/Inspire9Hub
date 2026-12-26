@@ -13,9 +13,8 @@ export default async function AllMembersPage() {
   return (
     <div className="hub-page admin-members-page">
       <AdminPageHeader
-        eyebrow="Community"
         title="Members"
-        description={`${members.length} member account${members.length === 1 ? "" : "s"}, ${active} active. Open anyone to see their bookings, payments and induction.`}
+        description={members.length ? `${members.length} member account${members.length === 1 ? "" : "s"}, ${active} active.` : "Nobody has signed up yet."}
         actions={<ReviewReminders />}
       />
       <MembersBoard members={members} now={now} />

@@ -39,7 +39,7 @@ export function ReviewReminders() {
         setEligible(data.eligible ?? []);
         setOpen(true);
       } catch (err) {
-        toast.error("Couldn’t check who’s due a reminder", { description: message(err) });
+        toast.error("Couldn’t check who to ask", { description: message(err) });
       }
     });
 
@@ -47,10 +47,10 @@ export function ReviewReminders() {
     startSend(async () => {
       try {
         const data = await call();
-        toast.success("Review reminders sent", { description: data.message });
+        toast.success("Review requests sent", { description: data.message });
         setOpen(false);
       } catch (err) {
-        toast.error("Couldn’t send the reminders", { description: message(err) });
+        toast.error("Couldn’t send the requests", { description: message(err) });
       }
     });
 
@@ -59,12 +59,12 @@ export function ReviewReminders() {
     <>
       <button type="button" className="hub-button hub-button-outline admin-reminders-button" onClick={check} disabled={checking}>
         {checking ? <Loader2 size={14} className="hub-spin" aria-hidden /> : <Star size={14} aria-hidden />}
-        Review reminders
+        Ask for Google reviews
       </button>
       <AlertDialog open={open} onOpenChange={(next) => { if (!sending) setOpen(next); }}>
         <AlertDialogContent className="hub-dialog hub-cancel-dialog admin-confirm">
           <AlertDialogHeader>
-            <AlertDialogTitle>{count ? `Send ${count} review reminder${count === 1 ? "" : "s"}?` : "Nobody’s due a reminder"}</AlertDialogTitle>
+            <AlertDialogTitle>{count ? `Ask ${count} member${count === 1 ? "" : "s"} for a Google review?` : "Nobody to ask right now"}</AlertDialogTitle>
             <AlertDialogDescription>
               {count
                 ? "These active members haven’t been asked in the last 30 days. Each gets an email with a link to Inspire9’s Google reviews."
@@ -72,7 +72,7 @@ export function ReviewReminders() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           {count > 0 && (
-            <ul className="admin-reminder-list" aria-label="Members who will get a reminder">
+            <ul className="admin-reminder-list" aria-label="Members who will be asked">
               {eligible.map((m) => <li key={m.email}><strong>{m.name ?? "Member"}</strong><span>{m.email}</span></li>)}
             </ul>
           )}
@@ -80,7 +80,7 @@ export function ReviewReminders() {
             <AlertDialogCancel className="hub-button hub-button-outline" disabled={sending}>{count ? "Cancel" : "Close"}</AlertDialogCancel>
             {count > 0 && (
               <button type="button" className="hub-button hub-button-primary" onClick={send} disabled={sending}>
-                {sending ? <><Loader2 size={14} className="hub-spin" aria-hidden />Sending…</> : <><Send size={14} aria-hidden />Send reminders</>}
+                {sending ? <><Loader2 size={14} className="hub-spin" aria-hidden />Sending…</> : <><Send size={14} aria-hidden />Send the emails</>}
               </button>
             )}
           </AlertDialogFooter>
