@@ -523,26 +523,6 @@ export function barPercent(value: number, max: number): number {
 }
 
 /**
- * SVG paths for a line in a width x height box, with the baseline at zero.
- * Pass `top` (the highest axis tick) so the line is drawn against the same scale
- * the axis labels describe, not stretched to touch the top of the box.
- */
-export function sparkPaths(values: number[], width: number, height: number, top = 0): { line: string; area: string; points: { x: number; y: number }[] } {
-  if (values.length === 0) return { line: "", area: "", points: [] };
-  const max = Math.max(0, top, ...values);
-  const min = Math.min(0, ...values);
-  const spread = max - min || 1;
-  const points = values.map((v, i) => ({
-    x: round2(values.length === 1 ? width / 2 : (i * width) / (values.length - 1)),
-    y: round2(height - ((v - min) / spread) * height),
-  }));
-  const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" ");
-  const baseline = round2(height - ((0 - min) / spread) * height);
-  const area = `${line} L${points[points.length - 1].x} ${baseline} L${points[0].x} ${baseline} Z`;
-  return { line, area, points };
-}
-
-/**
  * Round axis ticks: 0, 500, 1,000 rather than 0, 437, 874. The top tick is the
  * first round number at or above the peak, so the line never pokes out of the
  * axis. A series of all zeros still gets a usable scale.

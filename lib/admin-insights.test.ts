@@ -25,7 +25,6 @@ import {
   revenueSeries,
   roomStats,
   sellableMinutes,
-  sparkPaths,
   spendByConverted,
   summarise,
   toInsightBooking,
@@ -388,11 +387,7 @@ describe("chart geometry and formatting", () => {
   it("never produces NaN geometry", () => {
     expect(barPercent(5, 0)).toBe(0);
     expect(barPercent(50, 200)).toBe(25);
-    expect(sparkPaths([], 100, 40).line).toBe("");
-    expect(sparkPaths([7], 100, 40).points).toEqual([{ x: 50, y: 0 }]);
-    const flat = sparkPaths([0, 0, 0], 100, 40);
-    expect(flat.line).toBe("M0 40 L50 40 L100 40");
-    expect(flat.area).not.toContain("NaN");
+    expect(barPercent(-20, 200)).toBe(0);
   });
 
   it("picks round axis ticks that always clear the peak", () => {
@@ -405,11 +400,6 @@ describe("chart geometry and formatting", () => {
       expect(top).toBeGreaterThanOrEqual(peak);
       expect(ticks[ticks.length - 1]).toBe(top);
     }
-  });
-
-  it("draws the line against the axis top, not the data peak", () => {
-    // Peak 50 on an axis that tops out at 100 sits halfway up, not at the top.
-    expect(sparkPaths([0, 50], 100, 40, 100).points[1]).toEqual({ x: 100, y: 20 });
   });
 
   it("finds the busiest hour and counts the idle ones", () => {

@@ -1,12 +1,12 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarCheck2, CalendarX2, ChartLine, CircleDollarSign, DoorOpen, Download, Gauge, Inbox, Info, TriangleAlert, Users } from "lucide-react";
+import { ArrowUpRight, CalendarCheck2, CalendarX2, DoorOpen, Download, Gauge, Inbox, Info, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AdminStat, AdminStats } from "@/components/admin/AdminStat";
 import { AdminSegmented } from "@/components/admin/AdminToolbar";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
-import { TrendChart } from "@/components/admin/charts/TrendChart";
-import { TREND_VIEWBOX } from "@/components/admin/charts/trend-geometry";
+import { RevenueBars } from "@/components/admin/charts/RevenueBars";
+import { Ring } from "@/components/admin/charts/Ring";
 import { Heatmap, type HeatmapRow } from "@/components/admin/charts/Heatmap";
 import { BarList } from "@/components/admin/charts/BarList";
 import { Meter } from "@/components/admin/charts/Meter";
@@ -16,6 +16,7 @@ import { formatTime } from "@/features/booking-map/booking/time";
 import { weekdayOfKey } from "@/features/booking-map/zoned-time";
 import {
   RANGE_KEYS,
+  barPercent,
   cancellations,
   formatCents,
   formatDollars,
@@ -27,13 +28,13 @@ import {
   insightsHref,
   leadTimes,
   niceTicks,
+  openWindows,
   percentChange,
   pointsChange,
   resolveRange,
   revenueSeries,
   roomStats,
   shortDay,
-  sparkPaths,
   spendByConverted,
   summarise,
   topSpenders,
@@ -42,6 +43,7 @@ import {
   type RoomStat,
   type Spender,
 } from "@/lib/admin-insights";
+import { initialsOf } from "@/lib/member-forms";
 import { channelBreakdown, daysToWin, funnel } from "@/lib/admin-leads";
 import type { InsightsData } from "./insights-data";
 import { SpacePicker } from "./SpacePicker";
@@ -60,6 +62,7 @@ export function InsightsView({ data }: { data: InsightsData }) {
   const cancel = cancellations(bookings, range);
   const previousCancel = cancellations(bookings, range.previous);
   const against = windowLabel(range.previous);
+  const spenders = topSpenders(bookings, range);
 
   return (
     <div className="hub-page admin-insights-page">
@@ -104,39 +107,27 @@ export function InsightsView({ data }: { data: InsightsData }) {
         </p>
       )}
 
-      <AdminStats label={`${range.label} at a glance`}>
-        <AdminStat
-          label="Net revenue"
-          value={formatDollars(current.netRevenue)}
-          tone="red"
-          icon={<CircleDollarSign size={16} />}
-          hint={<Delta change={percentChange(current.netRevenue, previous.netRevenue)} better="up" against={against} />}
-        />
-        <AdminStat
-          label="Bookings"
-          value={current.bookings}
-          icon={<CalendarCheck2 size={16} />}
-          hint={<Delta change={percentChange(current.bookings, previous.bookings)} better="up" against={against} />}
-        />
-        <AdminStat
-          label="Utilisation"
-          value={formatPercent(current.utilisation)}
-          icon={<Gauge size={16} />}
-          hint={<Delta change={pointsChange(current.utilisation, previous.utilisation)} better="up" against={against} />}
-        />
-        <AdminStat
-          label="Cancellation rate"
-          value={formatPercent(cancel.rate)}
-          icon={<CalendarX2 size={16} />}
-          hint={<Delta change={pointsChange(cancel.rate, previousCancel.rate)} better="down" against={against} />}
-        />
-      </AdminStats>
-
       <div className="admin-insights-grid">
-        <RevenuePanel data={data} gross={current.grossRevenue} net={current.netRevenue} refunded={current.refunded} />
-        <SpendersPanel spenders={topSpenders(bookings, range)} />
-        <RoomsPanel rooms={roomStats(data.scope, bookings, range)} scoped={Boolean(room)} />
+        <RevenueCard data={data} gross={current.grossRevenue} net={current.netRevenue} refunded={current.refunded} change={<Delta change={percentChange(current.netRevenue, previous.netRevenue)} better="up" against={against} />} />
+        <div className="admin-insights-tiles">
+          <Tile icon={CalendarCheck2} label="Bookings" value={String(current.bookings)} change={<Delta change={percentChange(current.bookings, previous.bookings)} better="up" against={against} />}>
+            {current.members > 0 && (
+              <div className="admin-tile-people">
+                <span className="admin-faces" aria-hidden>{spenders.slice(0, 3).map((p) => <i key={p.memberId}>{initialsOf(p.name)}</i>)}</span>
+                {current.members} member{current.members === 1 ? "" : "s"}
+              </div>
+            )}
+          </Tile>
+          <Tile icon={Gauge} label="Utilisation" value={formatPercent(current.utilisation)} change={<Delta change={pointsChange(current.utilisation, previous.utilisation)} better="up" against={against} />}>
+            <Ring fraction={current.utilisation} />
+          </Tile>
+          <Tile icon={CalendarX2} label="Cancelled" value={formatPercent(cancel.rate)} change={<Delta change={pointsChange(cancel.rate, previousCancel.rate)} better="down" against={against} />}>
+            <Ring fraction={cancel.rate} quiet />
+          </Tile>
+        </div>
         <HeatPanel grid={hourHeat(bookings, range, sellableRooms)} sellableRooms={sellableRooms} />
+        <SpendersPanel spenders={spenders} />
+        <RoomsPanel rooms={roomStats(data.scope, bookings, range)} scoped={Boolean(room)} />
         <BehaviourPanel data={data} cancel={cancel} />
         {/* Leads aren't per room, so the funnel only shows for the whole hub. */}
         {!room && <LeadsPanel data={data} />}
@@ -154,48 +145,73 @@ function PanelHead({ id, eyebrow, title, action }: { id: string; eyebrow: string
   );
 }
 
-// ─── Revenue over time ───────────────────────────────────────────────────────
+// ─── Headline ────────────────────────────────────────────────────────────────
 
-function RevenuePanel({ data, gross, net, refunded }: { data: InsightsData; gross: number; net: number; refunded: number }) {
-  const { points, bucketDays } = revenueSeries(data.bookings, data.range);
+function RevenueCard({ data, gross, net, refunded, change }: { data: InsightsData; gross: number; net: number; refunded: number; change: ReactNode }) {
+  const { range, room } = data;
+  const { points, bucketDays } = revenueSeries(data.bookings, range);
+  const daily = bucketDays === 1;
   const { top, ticks } = niceTicks(Math.max(0, ...points.map((p) => p.value)));
-  const { width, height } = TREND_VIEWBOX;
-  const paths = sparkPaths(points.map((p) => p.value), width, height, top);
-  const label = (key: string) => (bucketDays === 1 ? `${WEEKDAYS[weekdayOfKey(key)]} ${shortDay(key)}` : `Week of ${shortDay(key)}`);
+  const openDays = new Set(openWindows(range.startKey, range.endKey).map((w) => w.day));
+  const label = (key: string) => (daily ? `${WEEKDAYS[weekdayOfKey(key)]} ${shortDay(key)}` : `week of ${shortDay(key)}`);
 
   return (
-    <section className="hub-surface admin-panel admin-insights-revenue" aria-labelledby="revenue-title">
-      <PanelHead id="revenue-title" eyebrow="Revenue" title={bucketDays === 1 ? "Money in, day by day" : "Money in, week by week"} />
+    <section className="admin-revenue" aria-labelledby="revenue-title">
+      <div className="admin-revenue-top">
+        <div>
+          <h2 id="revenue-title">Net revenue</h2>
+          <strong>{formatDollars(net)}</strong>
+          {change}
+        </div>
+        <dl>
+          <div><dt>Taken</dt><dd>{formatDollars(gross)}</dd></div>
+          <div><dt>Refunded</dt><dd>{formatDollars(refunded)}</dd></div>
+        </dl>
+      </div>
       {gross === 0 ? (
-        <AdminEmpty icon={<ChartLine size={18} />} title="No paid bookings in this period">Revenue shows here as members pay for bookings.</AdminEmpty>
+        <div className="admin-revenue-empty">
+          <div aria-hidden>{points.map((p) => <i key={p.key} />)}</div>
+          <p><strong>No paid bookings in this period</strong>Revenue shows here as members pay for bookings.</p>
+        </div>
       ) : (
-        <div className="admin-insights-body">
-          <dl className="admin-insights-figures">
-            <div><dt>Net</dt><dd>{formatDollars(net)}</dd></div>
-            <div><dt>Taken</dt><dd>{formatDollars(gross)}</dd></div>
-            <div><dt>Refunded</dt><dd>{formatDollars(refunded)}</dd></div>
-          </dl>
-          <TrendChart
-            label={`Net revenue ${bucketDays === 1 ? "per day" : "per week"}, ${windowLabel(data.range)}`}
-            line={paths.line}
-            area={paths.area}
-            points={points.map((p, i) => ({
+        <>
+          <RevenueBars
+            // A new period is a new chart: don't carry the highlighted bar over.
+            key={`${range.key}:${room?.id ?? "all"}`}
+            label={`Net revenue ${daily ? "per day" : "per week"}, ${windowLabel(range)}`}
+            best={points.reduce((best, p, i) => (p.value > points[best].value ? i : best), 0)}
+            bars={points.map((p) => ({
+              key: p.key,
               label: label(p.key),
-              display: formatCents(p.value),
-              x: (paths.points[i].x / width) * 100,
-              y: (paths.points[i].y / height) * 100,
+              short: shortDay(p.key),
+              display: formatDollars(p.value),
+              height: barPercent(p.value, top),
+              closed: daily && p.value === 0 && !openDays.has(p.key),
             }))}
-            ticks={ticks.map((value) => ({ label: formatDollars(value), y: 100 - (value / top) * 100 }))}
+            ticks={ticks.map((value) => ({ label: formatDollars(value), bottom: barPercent(value, top) }))}
           />
-          <p className="admin-insights-caption">Counted on the day each booking takes place, after refunds.</p>
           <TableView label="Net revenue as a table">
             <table className="admin-mini-table">
-              <thead><tr><th scope="col">{bucketDays === 1 ? "Day" : "Week"}</th><th scope="col">Net revenue</th></tr></thead>
+              <thead><tr><th scope="col">{daily ? "Day" : "Week"}</th><th scope="col">Net revenue</th></tr></thead>
               <tbody>{points.map((p) => <tr key={p.key}><th scope="row">{label(p.key)}</th><td>{formatCents(p.value)}</td></tr>)}</tbody>
             </table>
+            <p className="admin-insights-caption">Counted on the day each booking takes place, after refunds.</p>
           </TableView>
-        </div>
+        </>
       )}
+    </section>
+  );
+}
+
+function Tile({ icon: Icon, label, value, change, children }: { icon: LucideIcon; label: string; value: string; change: ReactNode; children?: ReactNode }) {
+  return (
+    <section className="hub-surface admin-tile">
+      <div>
+        <h2><Icon size={15} strokeWidth={1.8} aria-hidden />{label}</h2>
+        <strong>{value}</strong>
+        {change}
+      </div>
+      {children}
     </section>
   );
 }

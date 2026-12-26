@@ -14,17 +14,20 @@ export default function Loading() {
         <Skeleton className="h-11 w-130 max-w-full rounded-xl" />
         <Skeleton className="h-11 w-36 rounded-xl" />
       </div>
-      <div className="admin-stats">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="hub-surface admin-stat">
-            <Skeleton className="h-2.5 w-24" />
-            <Skeleton className="h-8 w-20" />
-            <Skeleton className="h-2.5 w-32" />
-          </div>
-        ))}
-      </div>
       <div className="admin-insights-grid">
-        {["admin-insights-revenue", "admin-insights-spenders", "admin-insights-rooms", "admin-insights-heat", "admin-insights-behaviour"].map((area) => (
+        <Skeleton className="h-112 rounded-[17px]" />
+        <div className="admin-insights-tiles">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="hub-surface admin-tile">
+              <div>
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="my-3 h-8 w-20" />
+                <Skeleton className="h-3 w-36" />
+              </div>
+            </div>
+          ))}
+        </div>
+        {["admin-insights-heat", "admin-insights-spenders", "admin-insights-rooms", "admin-insights-behaviour"].map((area) => (
           <div key={area} className={`hub-surface admin-panel ${area}`}>
             <div className="admin-panel-head">
               <div>
