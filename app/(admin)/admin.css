@@ -503,9 +503,11 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 /* Rows fold by the room they have, not the window: the menu takes 240px of a tablet. */
 .admin-schedule-page { container: schedule / inline-size; }
 :is(.admin-schedule-page, .admin-booking-sheet) { --warn: color-mix(in srgb, var(--hub-amber) 90%, var(--hub-ink)); --alarm: color-mix(in srgb, var(--hub-red) 85%, var(--hub-ink)); }
-.admin-schedule-page .admin-panel > .admin-toolbar { justify-content: space-between; }
-.admin-schedule-note { padding: 11px 18px; border-bottom: 1px solid var(--hub-line); color: var(--hub-muted); font-size: 11px; }
-.admin-schedule-note a { color: var(--hub-ink); text-decoration: underline; text-underline-offset: 3px; }
+.admin-schedule-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.admin-schedule-bar .admin-find { background: var(--hub-paper); box-shadow: inset 0 0 0 1px var(--hub-line); }
+.admin-schedule-bar .admin-find:focus-within { box-shadow: 0 0 0 2px var(--hub-red); }
+.dark .admin-schedule-bar .admin-find:not(:focus-within) { box-shadow: none; }
+.admin-booking-found { color: var(--hub-muted); font-size: 13px; }
 .admin-schedule-page .admin-empty p { font-size: 13px; line-height: 1.6; }
 .admin-schedule-page .admin-pagination { font-size: 12.5px; }
 .admin-schedule-page .admin-pagination .hub-button { min-height: 40px; font-size: 12.5px; }
@@ -917,8 +919,8 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .admin-insights-page { --heat-1: #f2979a; --heat-2: #ea5a5f; --heat-3: #d01a20; --heat-4: #8f1217; --delta-good: #276b45; --delta-bad: #a3403f; }
 .dark .admin-insights-page { --heat-1: #7c3437; --heat-2: #b33238; --heat-3: #ec4549; --heat-4: #ffa9ab; --delta-good: #6fcf97; --delta-bad: #ff8a8d; }
 .admin-insights-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-:is(.admin-insights-filters, .admin-compliance) .admin-segmented { min-height: 44px; padding: 4px; border-radius: 12px; }
-:is(.admin-insights-filters, .admin-compliance) .admin-segmented > a { padding: 0 14px; border-radius: 9px; font-size: 12.5px; }
+:is(.admin-insights-filters, .admin-compliance, .admin-schedule-page) .admin-segmented { min-height: 44px; padding: 4px; border-radius: 12px; }
+:is(.admin-insights-filters, .admin-compliance, .admin-schedule-page) .admin-segmented > :is(a, button) { padding: 0 14px; border-radius: 9px; font-size: 12.5px; }
 .admin-picker { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; border: 1px solid var(--hub-line); border-radius: 12px; background: var(--hub-paper); font-size: 12.5px; font-weight: 500; cursor: pointer; transition: border-color .18s; }
 .admin-picker:is(:hover, [data-state="open"]) { border-color: color-mix(in srgb, var(--hub-ink) 30%, var(--hub-line)); }
 .admin-picker svg { color: var(--hub-muted); }

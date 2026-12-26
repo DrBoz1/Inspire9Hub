@@ -3,11 +3,10 @@ import { bookingPhase, formatLongDay, hubDateKey } from "@/lib/admin-dashboard";
 import { isDeskRow } from "@/lib/spaces";
 import { addDaysToKey } from "@/features/booking-map/zoned-time";
 
-export type ScheduleFilter = "upcoming" | "today" | "past" | "cancelled" | "all";
+export type ScheduleFilter = "upcoming" | "past" | "cancelled" | "all";
 
 export const SCHEDULE_FILTERS: { value: ScheduleFilter; label: string }[] = [
   { value: "upcoming", label: "Upcoming" },
-  { value: "today", label: "Today" },
   { value: "past", label: "Past" },
   { value: "cancelled", label: "Cancelled" },
   { value: "all", label: "All" },
@@ -15,22 +14,22 @@ export const SCHEDULE_FILTERS: { value: ScheduleFilter; label: string }[] = [
 
 export const SCHEDULE_PAGE_SIZE = 25;
 
-export function scheduleFilter(param: string | undefined): ScheduleFilter {
-  return SCHEDULE_FILTERS.some((f) => f.value === param) ? (param as ScheduleFilter) : "upcoming";
+/** A search looks everywhere unless told otherwise: someone's last booking is as likely the one wanted as their next. */
+const usualFilter = (q: string): ScheduleFilter => (q ? "all" : "upcoming");
+
+export function scheduleFilter(param: string | undefined, q = ""): ScheduleFilter {
+  return SCHEDULE_FILTERS.some((f) => f.value === param) ? (param as ScheduleFilter) : usualFilter(q);
 }
 
 export type FilterCondition = { op: "gte" | "gt" | "lt" | "eq" | "neq"; column: string; value: string };
 
 /** The query conditions behind each filter, as data so they can be tested and reused for the counts. */
-export function filterConditions(filter: ScheduleFilter, b: { now: string; dayStart: string; dayEnd: string }): FilterCondition[] {
+export function filterConditions(filter: ScheduleFilter, now: string): FilterCondition[] {
   switch (filter) {
     case "upcoming":
-      return [{ op: "gte", column: "start_date_time", value: b.now }, { op: "neq", column: "booking_status", value: "cancelled" }];
-    // Anything that overlaps today, including a booking still running from last night.
-    case "today":
-      return [{ op: "lt", column: "start_date_time", value: b.dayEnd }, { op: "gt", column: "end_date_time", value: b.dayStart }];
+      return [{ op: "gte", column: "start_date_time", value: now }, { op: "neq", column: "booking_status", value: "cancelled" }];
     case "past":
-      return [{ op: "lt", column: "start_date_time", value: b.now }];
+      return [{ op: "lt", column: "start_date_time", value: now }];
     case "cancelled":
       return [{ op: "eq", column: "booking_status", value: "cancelled" }];
     default:
@@ -43,9 +42,9 @@ export function sanitizeSearch(raw: string | undefined) {
   return (raw ?? "").replace(/[,()%*\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 }
 
-export function scheduleHref({ filter = "upcoming", q = "", page = 1 }: { filter?: ScheduleFilter; q?: string; page?: number }) {
+export function scheduleHref({ q = "", filter = usualFilter(q), page = 1 }: { filter?: ScheduleFilter; q?: string; page?: number }) {
   const params = new URLSearchParams();
-  if (filter !== "upcoming") params.set("filter", filter);
+  if (filter !== usualFilter(q)) params.set("filter", filter);
   if (q) params.set("q", q);
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
@@ -210,6 +209,7 @@ export type ScheduleData = {
   page: number;
   total: number;
   totalPages: number;
-  counts: Record<ScheduleFilter, number> | null;
+  /** How many bookings each filter holds, within the search if there is one. */
+  counts: Record<ScheduleFilter, number>;
   rows: ScheduleRow[];
 };

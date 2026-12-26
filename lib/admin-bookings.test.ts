@@ -25,16 +25,18 @@ const row = (o: Partial<ScheduleRow> = {}): ScheduleRow => ({
 
 describe("filters, search and links", () => {
   it("defaults to upcoming", () => {
-    expect([scheduleFilter("past"), scheduleFilter("today"), scheduleFilter("nope"), scheduleFilter(undefined)]).toEqual(["past", "today", "upcoming", "upcoming"]);
+    expect([scheduleFilter("past"), scheduleFilter("today"), scheduleFilter("nope"), scheduleFilter(undefined)]).toEqual(["past", "upcoming", "upcoming", "upcoming"]);
+  });
+
+  it("searches everything unless a filter is chosen", () => {
+    expect([scheduleFilter(undefined, "alex"), scheduleFilter("past", "alex")]).toEqual(["all", "past"]);
   });
 
   it("turns each filter into query conditions", () => {
-    const b = { now: "N", dayStart: "S", dayEnd: "E" };
-    expect(filterConditions("upcoming", b)).toEqual([{ op: "gte", column: "start_date_time", value: "N" }, { op: "neq", column: "booking_status", value: "cancelled" }]);
-    expect(filterConditions("today", b)).toEqual([{ op: "lt", column: "start_date_time", value: "E" }, { op: "gt", column: "end_date_time", value: "S" }]);
-    expect(filterConditions("past", b)).toEqual([{ op: "lt", column: "start_date_time", value: "N" }]);
-    expect(filterConditions("cancelled", b)).toEqual([{ op: "eq", column: "booking_status", value: "cancelled" }]);
-    expect(filterConditions("all", b)).toEqual([]);
+    expect(filterConditions("upcoming", "N")).toEqual([{ op: "gte", column: "start_date_time", value: "N" }, { op: "neq", column: "booking_status", value: "cancelled" }]);
+    expect(filterConditions("past", "N")).toEqual([{ op: "lt", column: "start_date_time", value: "N" }]);
+    expect(filterConditions("cancelled", "N")).toEqual([{ op: "eq", column: "booking_status", value: "cancelled" }]);
+    expect(filterConditions("all", "N")).toEqual([]);
   });
 
   it("strips anything that could break the search filter", () => {
@@ -47,6 +49,8 @@ describe("filters, search and links", () => {
     expect(scheduleHref({})).toBe("/admin/bookings");
     expect(scheduleHref({ filter: "cancelled", q: "alex", page: 2 })).toBe("/admin/bookings?filter=cancelled&q=alex&page=2");
     expect(scheduleHref({ filter: "upcoming", page: 1 })).toBe("/admin/bookings");
+    expect(scheduleHref({ q: "alex" })).toBe("/admin/bookings?q=alex");
+    expect(scheduleHref({ q: "alex", filter: "upcoming" })).toBe("/admin/bookings?filter=upcoming&q=alex");
   });
 });
 

@@ -33,7 +33,8 @@ button[data-pending] { cursor: progress; animation: hub-waiting .7s .12s ease-in
 .hub-filters:has(a[data-pending]) [data-active="true"]:not([data-pending]) { color: var(--hub-muted); background: transparent; border-color: transparent; }
 
 /* The results a choice is about to replace step back until the new ones arrive. */
-.admin-panel:has(> :is(.admin-toolbar, .admin-decision-tools, .admin-pagination, .admin-schedule-note) [data-pending]) > :not(.admin-toolbar, .admin-decision-tools, .admin-pagination),
+.admin-panel:has(> :is(.admin-toolbar, .admin-decision-tools, .admin-pagination) [data-pending]) > :not(.admin-toolbar, .admin-decision-tools, .admin-pagination),
+.admin-schedule-page:has(> .admin-schedule-bar [data-pending]) > .admin-panel,
 .admin-compliance:has(> .admin-compliance-bar [data-pending]) > :not(.admin-page-heading, .admin-compliance-bar),
 .admin-insights-page:has(> .admin-insights-filters [data-pending]) > .admin-insights-grid,
 .hub-history:has(> .hub-tabs [data-pending]) > .hub-record-panel,
