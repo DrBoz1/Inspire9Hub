@@ -246,10 +246,32 @@ describe("a refund the bank turns down later", () => {
     expect(h.db.admin_audit.at(-1)).toMatchObject({ action: "booking.refund_by_hand", summary: expect.stringContaining("$30.00 paid back by hand (Bank transfer)") });
     h.alerts = [];
     const failedEarlier = new Date(Date.now() - 3_600_000);
+    h.refunds[0].created = seconds(new Date(Date.now() - 7_200_000));
     expect(await turnedDown(failedEarlier)).toMatchObject({ ok: true });
     expect(payment().payment_status).toBe("refunded");
     expect(h.alerts).toHaveLength(0);
     expect(h.refunds).toHaveLength(1);
+  });
+
+  // The timings from a real run: staff recorded it 72 seconds after it failed.
+  it("isn't raised again even when staff were quick", async () => {
+    booked(72);
+    await cancelConfirmedBooking(ID);
+    const sent = Date.now() - 200_000;
+    h.refunds[0].created = seconds(new Date(sent));
+    const failed = new Date(sent + 127_000);
+    Object.assign(payment(), { payment_status: "refunded", refunded_amount: 60, refunded_at: new Date(sent + 199_000).toISOString() });
+    expect(await turnedDown(failed)).toMatchObject({ ok: true });
+    expect(payment().payment_status).toBe("refunded");
+  });
+
+  it("is still raised when it failed before we'd saved that it was sent", async () => {
+    booked(72);
+    await cancelConfirmedBooking(ID);
+    const sent = Date.parse(payment().refunded_at as string) - 5_000;
+    h.refunds[0].created = seconds(new Date(sent));
+    await turnedDown(new Date(sent + 2_000));
+    expect(payment().payment_status).toBe("refund_failed");
   });
 
   it("only emails when the booking is still going ahead, or isn't ours", async () => {

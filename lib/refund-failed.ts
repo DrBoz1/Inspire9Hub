@@ -70,8 +70,10 @@ export async function recordFailedRefund(refund: Stripe.Refund, failedAt: number
   }
 
   // Old news: it has been put right since, perhaps by bank transfer, which Stripe can't see.
-  // The gap keeps a refund that failed seconds after it was sent from looking put right.
-  if (refunded && payment.refunded_at && Date.parse(payment.refunded_at) / 1000 > failedAt + SETTLE_SECONDS) {
+  // Saved after it failed, and too long after it was sent to be the record of sending it:
+  // a refund can fail in seconds, before "refunded" is saved, and that one is still owed.
+  const savedAt = refunded && payment.refunded_at ? Date.parse(payment.refunded_at) / 1000 : NaN;
+  if (savedAt > failedAt && savedAt > refund.created + SETTLE_SECONDS) {
     return { ok: true, detail: "refund has since been put right" };
   }
 
