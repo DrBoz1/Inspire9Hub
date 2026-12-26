@@ -93,6 +93,8 @@ describe("filters and pages", () => {
     expect(complianceHref("history")).toBe("/admin/approvals?view=history");
     expect(complianceHref("history", { page: 1, outcome: "Rejected" })).toBe("/admin/approvals?view=history&outcome=rejected");
     expect(complianceHref("history", { page: 3, outcome: null })).toBe("/admin/approvals?view=history&page=3");
+    expect(complianceHref("history", { outcome: "Approved", q: "lee & co", page: 2 })).toBe("/admin/approvals?view=history&outcome=approved&q=lee+%26+co&page=2");
+    expect(complianceHref("pending", { q: "lee" })).toBe("/admin/approvals");
   });
 
   it("only accepts real member ids", () => {

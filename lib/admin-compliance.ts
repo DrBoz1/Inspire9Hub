@@ -141,10 +141,11 @@ export function totalPages(count: number, size = HISTORY_PAGE_SIZE) {
   return Math.max(1, Math.ceil(count / size));
 }
 
-export function complianceHref(view: "pending" | "history", options: { page?: number; outcome?: Outcome | null } = {}) {
+export function complianceHref(view: "pending" | "history", options: { page?: number; outcome?: Outcome | null; q?: string } = {}) {
   const params = new URLSearchParams();
   if (view === "history") params.set("view", "history");
   if (view === "history" && options.outcome) params.set("outcome", options.outcome.toLowerCase());
+  if (view === "history" && options.q) params.set("q", options.q);
   if (view === "history" && options.page && options.page > 1) params.set("page", String(options.page));
   const query = params.toString();
   return `/admin/approvals${query ? `?${query}` : ""}`;
@@ -163,4 +164,8 @@ export type ComplianceData = {
   page: number;
   totalPages: number;
   outcome: Outcome | null;
+  /** What past decisions are being searched for, or an empty string. */
+  q: string;
+  /** How many decisions there are of each kind. Null while searching, when they'd disagree with the list. */
+  counts: { all: number; approved: number; rejected: number } | null;
 };

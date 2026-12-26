@@ -449,7 +449,17 @@ a.admin-figure:hover { background: color-mix(in srgb, var(--hub-soft) 60%, trans
 }
 
 /* Past decisions, by month. Emergency details stay shut until someone asks for them. */
-.admin-decision-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--hub-line); }
+.admin-decision-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--hub-line); }
+.admin-find { display: flex; flex: 1 1 300px; align-items: center; gap: 10px; max-width: 380px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--hub-soft); color: var(--hub-muted); }
+.admin-find:focus-within { box-shadow: 0 0 0 2px var(--hub-red); }
+.admin-find > svg { flex-shrink: 0; }
+.admin-find input[type="search"] { flex: 1; min-width: 0; background: none; color: var(--hub-ink); font-size: 13.5px; outline: none; }
+.admin-find input::placeholder { color: var(--hub-muted); opacity: 1; }
+.admin-find input::-webkit-search-cancel-button { display: none; }
+.admin-find button { display: grid; flex-shrink: 0; place-items: center; width: 32px; height: 32px; margin-right: -8px; border-radius: 8px; cursor: pointer; }
+.admin-find button:hover { color: var(--hub-ink); }
+.admin-find input:placeholder-shown + button { visibility: hidden; }
+.admin-found { padding: 14px 24px 0; color: var(--hub-muted); font-size: 12.5px; }
 .admin-decisions h2 { padding: 20px 24px 6px; font-size: 14px; font-weight: 500; }
 .admin-decisions + .admin-decisions h2 { border-top: 1px solid var(--hub-line); }
 .admin-decisions > ul { padding: 0 12px 12px; }
@@ -484,7 +494,9 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
   .admin-decision-note > div { padding-left: 64px; }
 }
 @media (max-width: 767px) {
-  .admin-decisions h2 { padding-inline: 20px; }
+  .admin-find { flex-basis: 100%; max-width: none; }
+  .admin-find input[type="search"] { font-size: 16px; }
+  .admin-found, .admin-decisions h2 { padding-inline: 20px; }
   .admin-decisions > ul { padding-inline: 6px; }
 }
 

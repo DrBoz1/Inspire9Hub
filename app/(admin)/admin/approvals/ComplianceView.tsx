@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, History } from "lucide-react";
+import { ArrowRight, Check, History, SearchX } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminSegmented } from "@/components/admin/AdminToolbar";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
@@ -8,6 +8,7 @@ import { oldestWaitingHint } from "@/lib/admin-dashboard";
 import { HISTORY_PAGE_SIZE, complianceHref, type ComplianceData, type HistoryRow } from "@/lib/admin-compliance";
 import { initialsOf } from "@/lib/member-forms";
 import { DecisionList } from "./DecisionList";
+import { DecisionSearch } from "./DecisionSearch";
 import { OutcomeBadge } from "./OutcomeBadge";
 import { ReviewQueue } from "./ReviewQueue";
 
@@ -85,26 +86,36 @@ function HistoryPanel({ data }: { data: ComplianceData }) {
   return (
     <section className="hub-surface admin-panel" aria-label="Past decisions">
       <div className="admin-decision-tools">
+        <DecisionSearch q={data.q} outcome={data.outcome} />
         <AdminSegmented
           label="Filter by outcome"
           value={data.outcome?.toLowerCase() ?? "all"}
           options={[
-            { value: "all", label: "All", href: complianceHref("history") },
-            { value: "approved", label: "Approved", href: complianceHref("history", { outcome: "Approved" }) },
-            { value: "rejected", label: "Rejected", href: complianceHref("history", { outcome: "Rejected" }) },
+            { value: "all", label: "All", count: data.counts?.all, href: complianceHref("history", { q: data.q }) },
+            { value: "approved", label: "Approved", count: data.counts?.approved, href: complianceHref("history", { outcome: "Approved", q: data.q }) },
+            { value: "rejected", label: "Rejected", count: data.counts?.rejected, href: complianceHref("history", { outcome: "Rejected", q: data.q }) },
           ]}
         />
       </div>
+      {data.q && data.historyCount > 0 && (
+        <p className="admin-found" role="status">
+          {data.historyCount} decision{data.historyCount === 1 ? "" : "s"} for “{data.q}”
+        </p>
+      )}
       {data.history.length > 0 ? (
         // A new page or filter is a new list: nobody's details stay open across it.
-        <DecisionList key={`${data.outcome}:${data.page}`} rows={data.history} />
+        <DecisionList key={`${data.outcome}:${data.q}:${data.page}`} rows={data.history} />
       ) : (
         <AdminEmpty
-          icon={<History size={18} />}
-          title={pastTheEnd ? "Nothing on this page" : "No decisions yet"}
-          action={pastTheEnd ? <Link href={complianceHref("history", { outcome: data.outcome })} className="hub-button hub-button-outline">Back to the first page</Link> : undefined}
+          icon={data.q ? <SearchX size={18} /> : <History size={18} />}
+          title={pastTheEnd ? "Nothing on this page" : data.q ? `No one matches “${data.q}”` : "No decisions yet"}
+          action={pastTheEnd ? <Link href={complianceHref("history", { outcome: data.outcome, q: data.q })} className="hub-button hub-button-outline">Back to the first page</Link> : undefined}
         >
-          {pastTheEnd ? "There aren’t that many decisions yet." : data.outcome ? `No ${data.outcome.toLowerCase()} inductions yet.` : "Approvals and rejections will be listed here."}
+          {pastTheEnd
+            ? "There aren’t that many decisions."
+            : data.q
+              ? `Try part of a name, a company or an email address${data.outcome ? ", or look under All" : ""}.`
+              : data.outcome ? `No ${data.outcome.toLowerCase()} inductions yet.` : "Approvals and rejections will be listed here."}
         </AdminEmpty>
       )}
       {data.historyCount > HISTORY_PAGE_SIZE && (
@@ -112,7 +123,7 @@ function HistoryPanel({ data }: { data: ComplianceData }) {
           page={data.page}
           totalPages={data.totalPages}
           label={`${data.historyCount} decisions`}
-          hrefFor={(page) => complianceHref("history", { page, outcome: data.outcome })}
+          hrefFor={(page) => complianceHref("history", { page, outcome: data.outcome, q: data.q })}
         />
       )}
     </section>
