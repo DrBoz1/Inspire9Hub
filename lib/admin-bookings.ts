@@ -1,4 +1,4 @@
-import { calcRefundCents, getRefundPolicy } from "@/lib/refund-policy";
+import { calcRefundCents, refundOwed } from "@/lib/refund-policy";
 import { formatLongDay, hubDateKey } from "@/lib/admin-dashboard";
 import { addDaysToKey } from "@/features/booking-map/zoned-time";
 
@@ -66,6 +66,9 @@ export type RawScheduleBooking = {
   start_date_time: string;
   end_date_time: string;
   booking_status: string;
+  /** Added by add_booking_audit_columns.sql. */
+  cancelled_at?: string | null;
+  cancel_reason?: string | null;
   workspaces?: Maybe<{ name?: string | null; location?: string | null }>;
   members?: Maybe<{ full_name?: string | null; email?: string | null }>;
   payments?: Maybe<RawPayment>;
@@ -90,6 +93,8 @@ export type ScheduleRow = {
   member: string;
   email: string | null;
   payment: PaymentSummary;
+  cancelledAt: string | null;
+  cancelReason: string | null;
 };
 
 export function summarisePayments(payments: Maybe<RawPayment>): PaymentSummary {
@@ -116,6 +121,8 @@ export function toScheduleRow(row: RawScheduleBooking): ScheduleRow {
     member: member?.full_name?.trim() || "Member",
     email: member?.email?.trim() || null,
     payment: summarisePayments(row.payments),
+    cancelledAt: row.cancelled_at ?? null,
+    cancelReason: row.cancel_reason ?? null,
   };
 }
 
@@ -132,9 +139,9 @@ export function scheduleActions(row: ScheduleRow, now: Date) {
   };
 }
 
-/** The refund a cancelled booking is due under the policy, as of now. */
+/** The refund a cancelled booking is due, settled when it was cancelled. */
 export function refundQuote(row: ScheduleRow) {
-  const policy = getRefundPolicy(row.start);
+  const policy = refundOwed(row);
   const cents = row.payment.amount === null ? 0 : calcRefundCents(row.payment.amount, policy.percent);
   return { percent: policy.percent, label: policy.label, description: policy.description, cents };
 }

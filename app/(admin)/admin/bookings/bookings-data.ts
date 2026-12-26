@@ -37,7 +37,8 @@ export async function loadSchedule(params: { filter?: string; page?: string; q?:
   let query = scoped(
     supabase
       .from("bookings")
-      .select(`id, start_date_time, end_date_time, booking_status, workspaces(name, location), ${members}, payments(amount, payment_status, refunded_amount, stripe_payment_intent_id)`, { count: "exact" }),
+      // `*` because cancelled_at and cancel_reason only exist once add_booking_audit_columns.sql has run.
+      .select(`*, workspaces(name, location), ${members}, payments(amount, payment_status, refunded_amount, stripe_payment_intent_id)`, { count: "exact" }),
     filter,
     bounds,
   );

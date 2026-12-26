@@ -18,7 +18,7 @@ import {
 const NOW = new Date("2026-09-15T04:30:00Z");
 const row = (o: Partial<ScheduleRow> = {}): ScheduleRow => ({
   id: "b1", start: "2026-09-16T00:00:00Z", end: "2026-09-16T02:00:00Z", status: "confirmed", room: "Dream Room", location: "Level 1",
-  member: "Alex Chen", email: "alex@northwind.com", payment: { state: "paid", amount: 24, refunded: null, canRefundOnline: true }, ...o,
+  member: "Alex Chen", email: "alex@northwind.com", payment: { state: "paid", amount: 24, refunded: null, canRefundOnline: true }, cancelledAt: null, cancelReason: null, ...o,
 });
 
 describe("filters, search and links", () => {
@@ -64,6 +64,7 @@ describe("payments", () => {
     const r = toScheduleRow({ id: "b1", start_date_time: "s", end_date_time: "e", booking_status: "confirmed", workspaces: [{ name: "Dream Room", location: " " }], members: { full_name: "Alex", email: "a@x.com" }, payments: [{ payment_status: "paid", amount: 24, stripe_payment_intent_id: "pi_secret" }] });
     expect(r).toMatchObject({ room: "Dream Room", location: null, member: "Alex", payment: { state: "paid", canRefundOnline: true } });
     expect(JSON.stringify(r)).not.toContain("pi_secret");
+    expect(r).toMatchObject({ cancelledAt: null, cancelReason: null });
   });
 });
 
@@ -95,6 +96,13 @@ describe("what an admin can do", () => {
     expect(refundQuote(row({ start: "2026-09-18T04:30:00Z", payment: { state: "paid", amount: 24.5, refunded: null, canRefundOnline: true } }))).toMatchObject({ percent: 100, cents: 2450 });
     expect(refundQuote(row({ start: "2026-09-15T16:30:00Z", payment: { state: "paid", amount: 24.5, refunded: null, canRefundOnline: true } }))).toMatchObject({ percent: 50, cents: 1225 });
     expect(refundQuote(row({ start: "2026-09-15T05:30:00Z" }))).toMatchObject({ percent: 0, cents: 0 });
+  });
+
+  it("quotes a failed refund from when it was cancelled, even after the booking has passed", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const failed = { state: "refund_failed", amount: 24.5, refunded: null, canRefundOnline: true } as const;
+    expect(refundQuote(row({ status: "cancelled", start: "2026-09-14T04:30:00Z", cancelledAt: "2026-09-10T04:30:00Z", payment: failed }))).toMatchObject({ percent: 100, cents: 2450 });
   });
   afterEach(() => vi.useRealTimers());
 });

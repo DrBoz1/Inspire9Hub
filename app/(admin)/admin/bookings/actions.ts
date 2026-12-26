@@ -2,7 +2,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
-import { getRefundPolicy, calcRefundCents } from "@/lib/refund-policy";
+import { HUB_FULL_REFUND_REASON, calcRefundCents, refundOwed } from "@/lib/refund-policy";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
@@ -105,7 +105,7 @@ export async function cancelAndRefundBooking(bookingId: string): Promise<Booking
   if ("error" in guard) return { success: false, error: guard.error };
   const actor = { id: guard.user.id, email: guard.user.email };
 
-  const cancelled = await cancelBooking(bookingId, actor, "Cancelled by an admin with a full refund");
+  const cancelled = await cancelBooking(bookingId, actor, HUB_FULL_REFUND_REASON);
   if (cancelled.error || !cancelled.booking) return { success: false, error: cancelled.error ?? NOT_FOUND };
   const description = describeBooking(cancelled.booking);
   revalidateSchedule();
@@ -136,6 +136,9 @@ export async function cancelAndRefundBooking(bookingId: string): Promise<Booking
     await stripe.refunds.create({ payment_intent: payment.stripe_payment_intent_id }, { idempotencyKey: `admin-full-refund-${payment.id}` });
   } catch (err) {
     console.error("[admin] Stripe refund error:", errorMessage(err));
+    // Flagged like a member's failed refund, so it shows as money still owed and can be sent again.
+    const { error: flagError } = await supabase.from("payments").update({ payment_status: "refund_failed" }).eq("id", payment.id);
+    if (flagError) console.error("[admin] flag failed refund:", flagError.message);
     after(() => emailBookingCancelled(bookingId, "team", { kind: "pending", ...owed }));
     await recordAudit({ actor, action: "booking.cancel", entity: "booking", entityId: bookingId, summary: `Cancelled ${description}, but the Stripe refund failed`, meta: { refunded: false, paymentId: payment.id, error: errorMessage(err) } });
     return { success: true, refunded: false, error: `Booking cancelled, but the Stripe refund failed: ${errorMessage(err)}` };
@@ -169,8 +172,9 @@ export async function issueRefund(bookingId: string): Promise<BookingActionResul
 
   const supabase = createAdminClient();
   const [{ data: booking }, { data: payment }] = await Promise.all([
-    supabase.from("bookings").select("booking_status, start_date_time, end_date_time, workspaces(name)").eq("id", bookingId).maybeSingle(),
-    // refund_failed: a member's own cancellation couldn't refund automatically; this is where it gets retried.
+    // `*` because cancelled_at and cancel_reason only exist once add_booking_audit_columns.sql has run.
+    supabase.from("bookings").select("*, workspaces(name)").eq("id", bookingId).maybeSingle(),
+    // refund_failed: Stripe couldn't send it when the booking was cancelled; this is where it gets retried.
     supabase
       .from("payments")
       .select("id, amount, stripe_payment_intent_id")
@@ -186,8 +190,8 @@ export async function issueRefund(bookingId: string): Promise<BookingActionResul
     return { success: false, error: "There’s no Stripe payment on record. Refund it manually in the Stripe Dashboard." };
   }
 
-  // Industry-standard refund policy
-  const policy = getRefundPolicy(booking.start_date_time);
+  // Judged from when it was cancelled, not from now: a late retry must not cost the member money.
+  const policy = refundOwed({ start: booking.start_date_time, cancelledAt: booking.cancelled_at, cancelReason: booking.cancel_reason });
   if (policy.percent === 0) {
     return { success: false, error: `No refund issued: ${policy.description} To override, use the Stripe Dashboard.` };
   }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { calcRefundCents, getRefundPolicy } from "./refund-policy";
+import { HUB_FULL_REFUND_REASON, calcRefundCents, getRefundPolicy, refundOwed } from "./refund-policy";
 
 describe("refund amount", () => {
   it("rounds to the cent, not the dollar", () => {
@@ -32,5 +32,30 @@ describe("refund policy", () => {
     expect(getRefundPolicy(hoursFromNow(4)).percent).toBe(50);
     expect(getRefundPolicy(hoursFromNow(2))).toMatchObject({ percent: 0, label: "No Refund" });
     expect(getRefundPolicy(hoursFromNow(-1)).description).toContain("already started");
+  });
+});
+
+describe("refund owed on a cancelled booking", () => {
+  afterEach(() => vi.useRealTimers());
+  const start = "2026-09-18T00:00:00Z";
+
+  it("is settled when it was cancelled, however late it's sent", () => {
+    vi.useFakeTimers();
+    // A day after the booking: judged from now, all of these would be nothing.
+    vi.setSystemTime(new Date("2026-09-19T00:00:00Z"));
+    expect(refundOwed({ start, cancelledAt: "2026-09-15T00:00:00Z" }).percent).toBe(100);
+    expect(refundOwed({ start, cancelledAt: "2026-09-17T10:00:00Z" }).percent).toBe(50);
+    expect(refundOwed({ start, cancelledAt: "2026-09-17T22:00:00Z" }).percent).toBe(0);
+  });
+
+  it("is everything when the hub cancelled with a full refund, however short the notice", () => {
+    expect(refundOwed({ start, cancelledAt: "2026-09-17T23:00:00Z", cancelReason: HUB_FULL_REFUND_REASON }).percent).toBe(100);
+    expect(refundOwed({ start, cancelledAt: "2026-09-17T23:00:00Z", cancelReason: "Cancelled by an admin, no refund issued" }).percent).toBe(0);
+  });
+
+  it("falls back to now when nobody recorded the time", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-17T10:00:00Z"));
+    expect([refundOwed({ start }), refundOwed({ start, cancelledAt: null }), refundOwed({ start, cancelledAt: "nonsense" })].map((p) => p.percent)).toEqual([50, 50, 50]);
   });
 });

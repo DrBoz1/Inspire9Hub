@@ -55,7 +55,6 @@ export function BookingActions({ row, allowed }: { row: ScheduleRow; allowed: Al
 }
 
 function RefundButton({ row, what }: { row: ScheduleRow; what: string }) {
-  // Only rendered inside the open dialog, so the "as of now" quote never differs between server and browser.
   const quote = refundQuote(row);
   const due = quote.percent > 0;
   return (
