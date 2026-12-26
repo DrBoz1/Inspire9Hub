@@ -5,12 +5,11 @@ export default function ComplianceLoading() {
     <div className="hub-page admin-compliance hub-loading" role="status" aria-busy="true" aria-label="Loading compliance">
       <div className="admin-page-heading">
         <div>
-          <Skeleton className="h-2.5 w-20" />
-          <Skeleton className="mt-3 h-9 w-56 max-w-full" />
-          <Skeleton className="mt-3 h-3 w-96 max-w-full" />
+          <Skeleton className="h-10 w-56 max-w-full" />
+          <Skeleton className="mt-3 h-3.5 w-72 max-w-full" />
         </div>
       </div>
-      <div className="admin-compliance-bar"><Skeleton className="h-10 w-56" /></div>
+      <div className="admin-compliance-bar"><Skeleton className="h-11 w-60 rounded-xl" /></div>
       <div className="admin-review-grid">
         {Array.from({ length: 2 }, (_, i) => (
           <div key={i} className="hub-surface admin-review-card">

@@ -5,6 +5,7 @@ import { AdminSegmented } from "@/components/admin/AdminToolbar";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import { oldestWaitingHint } from "@/lib/admin-dashboard";
 import { HISTORY_PAGE_SIZE, complianceHref, type ComplianceData } from "@/lib/admin-compliance";
 import { ReviewQueue } from "./ReviewQueue";
 
@@ -12,9 +13,14 @@ export function ComplianceView({ data }: { data: ComplianceData }) {
   return (
     <div className="hub-page admin-compliance">
       <AdminPageHeader
-        eyebrow="Operations"
         title="Compliance"
-        description="Check each induction before a member gets access, and keep a record of every decision."
+        description={
+          data.view === "history"
+            ? "Every approval and rejection, newest first."
+            : data.pending.length > 0
+              ? `${data.pending.length} induction${data.pending.length === 1 ? "" : "s"} to review. ${oldestWaitingHint(data.pending, data.todayKey)}.`
+              : "Every new member is checked here before they get access."
+        }
       />
 
       <div className="admin-compliance-bar">
@@ -23,7 +29,7 @@ export function ComplianceView({ data }: { data: ComplianceData }) {
           value={data.view}
           options={[
             { value: "pending", label: "To review", count: data.pending.length, href: complianceHref("pending") },
-            { value: "history", label: "History", href: complianceHref("history") },
+            { value: "history", label: "Past decisions", href: complianceHref("history") },
           ]}
         />
         {data.view === "history" && (

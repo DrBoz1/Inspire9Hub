@@ -182,7 +182,7 @@ export function waitingLabel(days: number | null) {
   return `${days} day${days === 1 ? "" : "s"}`;
 }
 
-export function oldestWaitingHint(pending: DashPending[], todayKey: string) {
+export function oldestWaitingHint(pending: Pick<DashPending, "submittedOn">[], todayKey: string) {
   if (pending.length === 0) return "All caught up";
   const days = waitingDays(pending[0].submittedOn, todayKey);
   if (days === null) return `${pending.length} waiting`;
