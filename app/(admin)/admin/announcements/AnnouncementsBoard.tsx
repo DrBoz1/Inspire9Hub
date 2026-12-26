@@ -28,18 +28,9 @@ import {
   deleteAnnouncement,
   postAnnouncementAgain,
   saveAnnouncement,
-  type AnnouncementResult,
-  type AnnouncementSaveResult,
 } from "./actions";
-import { AnnouncementDialog } from "./AnnouncementDialog";
+import { NoticePanel, type AnnouncementActions } from "./NoticePanel";
 import { NoticeboardItem, TypeIcon } from "./Noticeboard";
-
-export type AnnouncementActions = {
-  save: (data: FormData) => Promise<AnnouncementSaveResult>;
-  archive: (id: string) => Promise<AnnouncementResult>;
-  again: (id: string) => Promise<AnnouncementResult>;
-  remove: (id: string) => Promise<{ error?: string }>;
-};
 
 const SERVER_ACTIONS: AnnouncementActions = { save: saveAnnouncement, archive: archiveAnnouncement, again: postAnnouncementAgain, remove: deleteAnnouncement };
 const OFFLINE = "Couldn’t reach the server. Please try again.";
@@ -267,16 +258,17 @@ export function AnnouncementsBoard({
         </aside>
       </div>
 
-      {editing && (
-        <AnnouncementDialog
-          key={editing === "new" ? "new" : editing.id}
-          announcement={editing === "new" ? null : editing}
-          today={today}
-          save={actions.save}
-          onClose={closeComposer}
-          onSaved={handleSaved}
-        />
-      )}
+      <NoticePanel
+        opened={editing}
+        place={editing && editing !== "new" && board.some((a) => a.id === editing.id) ? "board" : "off"}
+        now={now}
+        today={today}
+        actions={actions}
+        onClose={closeComposer}
+        onSaved={handleSaved}
+        onRemoved={drop}
+        returnTo={() => document.querySelector<HTMLElement>(".admin-announce-new")?.focus()}
+      />
     </>
   );
 }
