@@ -1,45 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CircleCheckBig, Clock3, Inbox, MailQuestion, Plus, UserPlus } from "lucide-react";
-import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AdminStat, AdminStats } from "@/components/admin/AdminStat";
-import { AdminSearch, AdminSegmented, AdminToolbar } from "@/components/admin/AdminToolbar";
-import { AdminDataTable } from "@/components/admin/AdminDataTable";
+import { useMemo, useRef, useState } from "react";
+import { ChevronRight, Inbox, Plus, Search, X } from "lucide-react";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { INTERESTS, SOURCES, STAGE_LABELS, boardLine, matchesFilter, nextStep, searchLeads, sortForBoard, whenLabel, type Lead, type LeadFilter } from "@/lib/admin-leads";
 import { initialsOf } from "@/lib/member-forms";
-import {
-  INTERESTS,
-  LEAD_FILTERS,
-  SOURCES,
-  STAGE_LABELS,
-  STAGE_TONES,
-  boardStats,
-  filterCounts,
-  followUpState,
-  isStale,
-  matchesFilter,
-  searchLeads,
-  sortForBoard,
-  whenLabel,
-  type Lead,
-  type LeadFilter,
-} from "@/lib/admin-leads";
-import { addLead, addLeadNote, convertLead, getLeadTimeline, moveLeadStage, updateLeadDetails, type AddLeadResult } from "./actions";
+import { addLead, convertLead, getLeadTimeline, logLeadUpdate, moveLeadStage, updateLeadDetails, type AddLeadResult } from "./actions";
 import { AddLeadDialog } from "./AddLeadDialog";
-import { FOLLOW_LABELS, LeadSheet, type LeadActions } from "./LeadSheet";
+import { LeadPanel, type LeadActions } from "./LeadPanel";
+import { LeadStages } from "./LeadStages";
+import { LeadTodo } from "./LeadTodo";
 import type { StaffOption } from "./leads-data";
 
 const SERVER_ACTIONS: LeadActions & { add: (data: FormData) => Promise<AddLeadResult> } = {
   add: addLead,
   timeline: getLeadTimeline,
   move: moveLeadStage,
-  note: addLeadNote,
+  log: logLeadUpdate,
   details: updateLeadDetails,
   convert: convertLead,
 };
-
-const percent = (n: number | null) => (n === null ? "—" : `${Math.round(n * 100)}%`);
 
 export function LeadsBoard({
   initialLeads,
@@ -65,14 +46,18 @@ export function LeadsBoard({
   // Arriving from a "new enquiry" email opens that lead straight away.
   const [openId, setOpenId] = useState<string | null>(() => (openLeadId && initialLeads.some((l) => l.id === openLeadId) ? openLeadId : null));
   const [adding, setAdding] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const opener = useRef<Element | null>(null);
 
-  const stats = boardStats(leads, now);
-  const counts = filterCounts(leads);
-  const rows = sortForBoard(searchLeads(leads, query).filter((l) => matchesFilter(l, filter)), now);
-  const open = leads.find((l) => l.id === openId) ?? null;
-  const ownerOf = (id: string | null) => staff.find((s) => s.id === id)?.name ?? null;
+  const q = query.trim();
+  // A search looks through every lead, whichever stage is picked.
+  const rows = sortForBoard(q ? searchLeads(leads, q) : leads.filter((l) => matchesFilter(l, filter)), now);
 
   const save = (saved: Lead) => setLeads((list) => (list.some((l) => l.id === saved.id) ? list.map((l) => (l.id === saved.id ? saved : l)) : [saved, ...list]));
+  const open = (id: string) => {
+    opener.current = document.activeElement;
+    setOpenId(id);
+  };
   const close = () => {
     setOpenId(null);
     // Tidy the link it was opened from, so a refresh doesn't reopen it.
@@ -82,17 +67,9 @@ export function LeadsBoard({
   return (
     <div className="hub-page admin-leads-page">
       <AdminPageHeader
-        eyebrow="Community"
         title="Leads"
-        description="People who might become members. Enquiries from the website arrive here on their own; add walk-ins and calls yourself."
-        actions={
-          !tableMissing && (
-            <button type="button" className="hub-button hub-button-primary" onClick={() => setAdding(true)}>
-              Add lead
-              <Plus size={15} aria-hidden />
-            </button>
-          )
-        }
+        description={boardLine(leads, now)}
+        actions={!tableMissing && <button type="button" className="hub-button hub-button-primary" onClick={() => setAdding(true)}><Plus size={16} aria-hidden />Add a lead</button>}
       />
 
       {tableMissing ? (
@@ -101,79 +78,62 @@ export function LeadsBoard({
             Run supabase/migrations/add_leads.sql in the Supabase SQL Editor, then refresh this page. Until then, website enquiries still reach the team by email.
           </AdminEmpty>
         </section>
+      ) : leads.length === 0 ? (
+        <section className="hub-surface admin-panel">
+          <AdminEmpty icon={<Inbox size={18} />} title="No leads yet" action={<a className="hub-button hub-button-outline" href="/enquire" target="_blank" rel="noreferrer">See the enquiry form</a>}>
+            When someone fills in the enquiry form, they appear here and the team gets an email. Add walk-ins and calls yourself.
+          </AdminEmpty>
+        </section>
       ) : (
         <>
-          <AdminStats label="The pipeline at a glance">
-            <AdminStat label="Open leads" value={stats.open} icon={<UserPlus size={16} />} tone="red" hint={stats.open ? `${stats.stale} gone quiet for a week` : "Nothing in the pipeline"} />
-            <AdminStat label="Waiting for a reply" value={stats.untouched} icon={<MailQuestion size={16} />} tone={stats.untouched ? "amber" : "neutral"} hint={stats.untouched ? "New, not contacted yet" : "Everyone’s had a reply"} />
-            <AdminStat label="Follow-ups due" value={stats.due} icon={<Clock3 size={16} />} tone={stats.due ? "amber" : "neutral"} hint="Today or overdue" />
-            <AdminStat label="Win rate" value={percent(stats.winRate)} icon={<CircleCheckBig size={16} />} tone="green" hint={`${stats.won} won of every lead that’s closed`} />
-          </AdminStats>
-
-          <section className="hub-surface admin-panel admin-leads-list" aria-label="Leads">
-            <AdminToolbar>
-              <AdminSearch label="Search leads" value={query} onChange={setQuery} placeholder="Name, email, company or phone" />
-              <div className="admin-toolbar-end">
-                <AdminSegmented label="Show" value={filter} onChange={setFilter} options={LEAD_FILTERS.map((f) => ({ ...f, count: counts[f.value] }))} />
+          <LeadTodo leads={leads} now={now} onOpen={open} />
+          <section className="hub-surface admin-panel admin-people" aria-label="All leads">
+            <div className="admin-leads-tools">
+              <LeadStages leads={leads} value={q ? null : filter} onPick={(next) => { setQuery(""); setFilter(next); }} />
+              <div className="admin-find" role="search">
+                <Search size={16} aria-hidden />
+                <label htmlFor="lead-search" className="sr-only">Find a lead</label>
+                <input ref={field} id="lead-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, company, email or phone" autoComplete="off" />
+                {query && <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); field.current?.focus(); }}><X size={15} aria-hidden /></button>}
               </div>
-            </AdminToolbar>
-            <AdminDataTable<Lead>
-              caption="Leads, most urgent first"
-              rows={rows}
-              rowKey={(l) => l.id}
-              empty={
-                leads.length === 0 ? (
-                  <AdminEmpty icon={<Inbox size={18} />} title="No leads yet" action={<a className="hub-button hub-button-outline" href="/enquire" target="_blank" rel="noreferrer">See the enquiry form</a>}>
-                    When someone fills in the enquiry form, they appear here and the team gets an email.
-                  </AdminEmpty>
-                ) : (
-                  <AdminEmpty icon={<Inbox size={18} />} title="Nothing matches">Try another filter, or clear the search.</AdminEmpty>
-                )
-              }
-              columns={[
-                {
-                  key: "lead",
-                  header: "Lead",
-                  primary: true,
-                  cell: (l) => (
-                    <span className="admin-member-cell">
-                      <span className="admin-initials" aria-hidden>{initialsOf(l.name)}</span>
-                      <span>{l.name}<span className="admin-cell-sub">{l.company ?? l.email}</span></span>
-                    </span>
-                  ),
-                },
-                { key: "interest", header: "Looking for", cell: (l) => <>{INTERESTS[l.interest]}{l.teamSize && <span className="admin-cell-sub">Team of {l.teamSize}</span>}</> },
-                { key: "stage", header: "Stage", cell: (l) => <span className="hub-status-badge" data-status={STAGE_TONES[l.stage]}>{STAGE_LABELS[l.stage]}</span> },
-                {
-                  key: "next",
-                  header: "Next",
-                  cell: (l) => {
-                    const state = followUpState(l, now);
-                    if (FOLLOW_LABELS[state]) return <span className="admin-follow" data-state={state}>{FOLLOW_LABELS[state]}</span>;
-                    if (isStale(l, now)) return <span className="admin-follow" data-state="quiet">Gone quiet</span>;
-                    return <span className="admin-cell-sub">{l.stage === "new" ? "Reply to them" : "—"}</span>;
-                  },
-                },
-                { key: "came", header: "Came in", hideOnMobile: true, cell: (l) => <>{whenLabel(l.createdAt, now)}<span className="admin-cell-sub">{SOURCES[l.source]}</span></> },
-                { key: "owner", header: "With", hideOnMobile: true, cell: (l) => ownerOf(l.ownerId) ?? <span className="admin-cell-sub">Nobody yet</span> },
-                {
-                  key: "open",
-                  header: "",
-                  align: "end",
-                  cell: (l) => (
-                    <button type="button" className="hub-button hub-button-outline admin-member-open" onClick={() => setOpenId(l.id)} aria-label={`Open ${l.name}`}>
-                      Open
-                    </button>
-                  ),
-                },
-              ]}
-            />
+            </div>
+            <p className="admin-people-note" role="status">{q && rows.length > 0 ? `${rows.length} of ${leads.length} match “${q}”.` : ""}</p>
+            {rows.length === 0 ? (
+              <AdminEmpty icon={<Inbox size={18} />} title={q ? `Nobody matches “${q}”` : "Nobody at this stage"}>
+                {q ? "Try part of a name, a company, an email or a phone number." : "Pick another stage to see who’s there."}
+              </AdminEmpty>
+            ) : (
+              <ul>{rows.map((lead) => <li key={lead.id}><LeadRow lead={lead} owner={staff.find((s) => s.id === lead.ownerId)?.name ?? null} now={now} onOpen={() => open(lead.id)} /></li>)}</ul>
+            )}
           </section>
         </>
       )}
 
-      {open && <LeadSheet key={open.id} lead={open} staff={staff} today={today} now={now} actions={actions} onSaved={save} onClose={close} />}
+      <LeadPanel
+        lead={leads.find((l) => l.id === openId) ?? null}
+        staff={staff}
+        today={today}
+        now={now}
+        actions={actions}
+        onSaved={save}
+        onClose={close}
+        returnTo={() => { if (opener.current instanceof HTMLElement) opener.current.focus(); }}
+      />
       {adding && <AddLeadDialog today={today} save={actions.add} onClose={() => setAdding(false)} onSaved={(lead) => { save(lead); setOpenId(lead.id); }} />}
     </div>
+  );
+}
+
+function LeadRow({ lead, owner, now, onOpen }: { lead: Lead; owner: string | null; now: Date; onOpen: () => void }) {
+  const next = nextStep(lead, now);
+  return (
+    <button type="button" className="admin-person admin-lead-row" onClick={onOpen}>
+      <span className="admin-booking-face" aria-hidden>{initialsOf(lead.name)}</span>
+      <span className="admin-person-name"><strong>{lead.name}</strong><small>{lead.company ?? lead.email}</small></span>
+      <span className="admin-lead-cell" data-column="interest">{INTERESTS[lead.interest]}{lead.teamSize && <small>Team of {lead.teamSize}</small>}</span>
+      <span className="admin-lead-cell" data-state={next.state}>{STAGE_LABELS[lead.stage]}<small>{next.text}</small></span>
+      <span className="admin-lead-cell" data-column="from"><span className="sr-only">With </span>{owner ?? "Nobody yet"}<small>{SOURCES[lead.source]}, {whenLabel(lead.createdAt, now).replace(/^(Today|Yesterday)/, (d) => d.toLowerCase())}</small></span>
+      <ChevronRight size={17} aria-hidden />
+    </button>
   );
 }

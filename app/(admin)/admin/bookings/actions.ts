@@ -2,12 +2,13 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
-import { getRefundPolicy, calcRefundCents } from "@/lib/refund-policy";
+import { HUB_FULL_REFUND_REASON, calcRefundCents, refundOwed } from "@/lib/refund-policy";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { isUuid } from "@/lib/admin-compliance";
 import { formatLongDay, formatRange } from "@/lib/admin-dashboard";
+import { refundsSoFar, sendRefund, type RefundSent } from "@/lib/refund-send";
 import { recordAudit, stampRow, type AuditActor } from "@/lib/audit";
 import { emailBookingCancelled, emailRefundIssued } from "@/lib/email/booking-notices";
 
@@ -15,10 +16,10 @@ export type BookingActionResult = { success: boolean; error?: string; refunded?:
 
 const NOT_FOUND = "That booking couldn’t be found.";
 
-type CancelledBooking = { room: string; start: string; end: string };
+type CancelledBooking = { room: string; start: string; end: string; cancelledAt: string };
 
 /** "Dream Room, Tuesday 16 September 9:00 am – 11:00 am" */
-function describeBooking(b: CancelledBooking) {
+function describeBooking(b: Omit<CancelledBooking, "cancelledAt">) {
   return `${b.room}, ${formatLongDay(new Date(b.start))} ${formatRange(b.start, b.end)}`;
 }
 
@@ -59,7 +60,8 @@ async function cancelBooking(
   }
   // booking_status is overwritten in place, so without these the timing and the
   // actor are lost for good. Stamped after, so they can never block the cancel.
-  await stampRow("bookings", bookingId, { cancelled_at: new Date().toISOString(), cancelled_by: actor?.id ?? null, cancel_reason: reason });
+  const cancelledAt = new Date().toISOString();
+  await stampRow("bookings", bookingId, { cancelled_at: cancelledAt, cancelled_by: actor?.id ?? null, cancel_reason: reason });
 
   // Supabase returns an embedded relation as an object or a one-item array.
   const room = Array.isArray(booking.workspaces) ? booking.workspaces[0] : booking.workspaces;
@@ -68,6 +70,7 @@ async function cancelBooking(
       room: (room as { name?: string | null } | null)?.name?.trim() || "Room",
       start: booking.start_date_time,
       end: booking.end_date_time,
+      cancelledAt,
     },
   };
 }
@@ -105,7 +108,7 @@ export async function cancelAndRefundBooking(bookingId: string): Promise<Booking
   if ("error" in guard) return { success: false, error: guard.error };
   const actor = { id: guard.user.id, email: guard.user.email };
 
-  const cancelled = await cancelBooking(bookingId, actor, "Cancelled by an admin with a full refund");
+  const cancelled = await cancelBooking(bookingId, actor, HUB_FULL_REFUND_REASON);
   if (cancelled.error || !cancelled.booking) return { success: false, error: cancelled.error ?? NOT_FOUND };
   const description = describeBooking(cancelled.booking);
   revalidateSchedule();
@@ -131,11 +134,14 @@ export async function cancelAndRefundBooking(bookingId: string): Promise<Booking
     return { success: true, refunded: false, message: "Booking cancelled. Refund the payment manually in the Stripe Dashboard." };
   }
 
+  const paidCents = calcRefundCents(Number(payment.amount), 100);
   try {
-    // The key makes a double click or retry return the same refund instead of a second one.
-    await stripe.refunds.create({ payment_intent: payment.stripe_payment_intent_id }, { idempotencyKey: `admin-full-refund-${payment.id}` });
+    await sendRefund(stripe.refunds, { paymentIntentId: payment.stripe_payment_intent_id, paidCents, owedCents: paidCents, cancelledAt: cancelled.booking.cancelledAt });
   } catch (err) {
     console.error("[admin] Stripe refund error:", errorMessage(err));
+    // Flagged like a member's failed refund, so it shows as money still owed and can be sent again.
+    const { error: flagError } = await supabase.from("payments").update({ payment_status: "refund_failed" }).eq("id", payment.id);
+    if (flagError) console.error("[admin] flag failed refund:", flagError.message);
     after(() => emailBookingCancelled(bookingId, "team", { kind: "pending", ...owed }));
     await recordAudit({ actor, action: "booking.cancel", entity: "booking", entityId: bookingId, summary: `Cancelled ${description}, but the Stripe refund failed`, meta: { refunded: false, paymentId: payment.id, error: errorMessage(err) } });
     return { success: true, refunded: false, error: `Booking cancelled, but the Stripe refund failed: ${errorMessage(err)}` };
@@ -161,6 +167,74 @@ export async function cancelAndRefundBooking(bookingId: string): Promise<Booking
   return { success: true, refunded: true };
 }
 
+/**
+ * For a refund the card won't take: staff paid it another way, such as a bank
+ * transfer, and this writes that down. It never moves money itself.
+ */
+export async function recordRefundByHand(bookingId: string, how: string): Promise<BookingActionResult> {
+  const guard = await requireAdmin();
+  if ("error" in guard) return { success: false, error: guard.error };
+  if (!isUuid(bookingId)) return { success: false, error: NOT_FOUND };
+  const actor = { id: guard.user.id, email: guard.user.email };
+  const method = String(how ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+
+  const supabase = createAdminClient();
+  const [{ data: booking }, { data: payment }] = await Promise.all([
+    supabase.from("bookings").select("*, workspaces(name)").eq("id", bookingId).maybeSingle(),
+    supabase.from("payments").select("id, amount, payment_status, stripe_payment_intent_id").eq("booking_id", bookingId).in("payment_status", ["paid", "refund_failed"]).maybeSingle(),
+  ]);
+  if (!booking) return { success: false, error: NOT_FOUND };
+  if (booking.booking_status !== "cancelled") return { success: false, error: "Cancel the booking before recording a refund." };
+  if (!payment) return { success: false, error: "There’s no refund outstanding on this booking." };
+
+  const policy = refundOwed({ start: booking.start_date_time, cancelledAt: booking.cancelled_at, cancelReason: booking.cancel_reason });
+  const owedCents = calcRefundCents(Number(payment.amount), policy.percent);
+  if (owedCents === 0) return { success: false, error: `Nothing is owed on this booking. ${policy.description}` };
+
+  // "Failed" can be wrong, so Stripe is asked first: otherwise staff could pay someone who already has it.
+  let stripeSent = { returnedCents: 0, totalCents: 0 };
+  if (payment.stripe_payment_intent_id) {
+    try {
+      stripeSent = await refundsSoFar(stripe.refunds, payment.stripe_payment_intent_id, booking.cancelled_at);
+    } catch (err) {
+      console.error("[refund] checking Stripe:", errorMessage(err));
+      return { success: false, error: "Couldn’t check with Stripe whether this was already refunded, so nothing was recorded. Please try again." };
+    }
+  }
+  const byHandCents = Math.max(0, owedCents - stripeSent.returnedCents);
+
+  const { data: updated, error } = await supabase
+    .from("payments")
+    .update({ payment_status: "refunded", refunded_amount: (stripeSent.totalCents + byHandCents) / 100 })
+    .eq("id", payment.id)
+    .eq("payment_status", payment.payment_status) // someone else may have just dealt with it
+    .select("id");
+  if (error || !updated?.length) {
+    if (error) console.error("[refund] record by hand:", error.message);
+    return { success: false, error: error ? "Couldn’t save that. Please try again." : "This refund has just been dealt with. Refresh to see it." };
+  }
+  await stampRow("payments", payment.id, { refunded_at: new Date().toISOString() });
+
+  const room = Array.isArray(booking.workspaces) ? booking.workspaces[0] : booking.workspaces;
+  const description = describeBooking({ room: (room as { name?: string | null } | null)?.name?.trim() || "Room", start: booking.start_date_time, end: booking.end_date_time });
+  const byHand = `$${(byHandCents / 100).toFixed(2)}`;
+  const byStripe = `$${(stripeSent.returnedCents / 100).toFixed(2)}`;
+  await recordAudit({
+    actor,
+    action: "booking.refund_by_hand",
+    entity: "payment",
+    entityId: payment.id,
+    summary: byHandCents ? `Recorded ${byHand} paid back by hand${method ? ` (${method})` : ""} on ${description}` : `Recorded a refund Stripe had already sent: ${byStripe} on ${description}`,
+    meta: { bookingId, percent: policy.percent, byHand: byHandCents / 100, byStripe: stripeSent.returnedCents / 100, how: method || null },
+  });
+
+  revalidateSchedule();
+  // `refunded` is false when the money turned out to have come from Stripe, which staff need to hear.
+  if (!byHandCents) return { success: true, refunded: false, message: `Stripe had already returned ${byStripe}. If you’ve paid them as well, they’ve been paid twice.` };
+  if (stripeSent.returnedCents) return { success: true, refunded: false, message: `Stripe had already returned ${byStripe}, so only ${byHand} was left to pay by hand. Check you didn’t send more.` };
+  return { success: true, refunded: true };
+}
+
 export async function issueRefund(bookingId: string): Promise<BookingActionResult> {
   const guard = await requireAdmin();
   if ("error" in guard) return { success: false, error: guard.error };
@@ -169,8 +243,9 @@ export async function issueRefund(bookingId: string): Promise<BookingActionResul
 
   const supabase = createAdminClient();
   const [{ data: booking }, { data: payment }] = await Promise.all([
-    supabase.from("bookings").select("booking_status, start_date_time, end_date_time, workspaces(name)").eq("id", bookingId).maybeSingle(),
-    // refund_failed: a member's own cancellation couldn't refund automatically; this is where it gets retried.
+    // `*` because cancelled_at and cancel_reason only exist once add_booking_audit_columns.sql has run.
+    supabase.from("bookings").select("*, workspaces(name)").eq("id", bookingId).maybeSingle(),
+    // refund_failed: Stripe couldn't send it when the booking was cancelled; this is where it gets retried.
     supabase
       .from("payments")
       .select("id, amount, stripe_payment_intent_id")
@@ -186,28 +261,35 @@ export async function issueRefund(bookingId: string): Promise<BookingActionResul
     return { success: false, error: "There’s no Stripe payment on record. Refund it manually in the Stripe Dashboard." };
   }
 
-  // Industry-standard refund policy
-  const policy = getRefundPolicy(booking.start_date_time);
+  // Judged from when it was cancelled, not from now: a late retry must not cost the member money.
+  const policy = refundOwed({ start: booking.start_date_time, cancelledAt: booking.cancelled_at, cancelReason: booking.cancel_reason });
   if (policy.percent === 0) {
     return { success: false, error: `No refund issued: ${policy.description} To override, use the Stripe Dashboard.` };
   }
 
-  const refundCents = calcRefundCents(Number(payment.amount), policy.percent);
+  let sent: RefundSent;
   try {
-    await stripe.refunds.create(
-      { payment_intent: payment.stripe_payment_intent_id, amount: refundCents },
-      { idempotencyKey: `admin-refund-${payment.id}-${refundCents}` },
-    );
+    sent = await sendRefund(stripe.refunds, {
+      paymentIntentId: payment.stripe_payment_intent_id,
+      paidCents: calcRefundCents(Number(payment.amount), 100),
+      owedCents: calcRefundCents(Number(payment.amount), policy.percent),
+      cancelledAt: booking.cancelled_at,
+    });
   } catch (err) {
     console.error("[refund] Stripe error:", errorMessage(err));
+    // Once a bank has turned a refund down, Stripe won't send another to that card.
+    if (/previous attempt to refund/i.test(errorMessage(err))) {
+      return { success: false, error: "Their bank has already turned this refund down, and Stripe won’t send it to that card again. Pay them back another way, then record it here." };
+    }
     return { success: false, error: `Stripe refund failed: ${errorMessage(err)}` };
   }
 
-  after(() => emailRefundIssued(bookingId, refundCents / 100, policy.percent));
+  const returned = sent.returnedCents / 100;
+  after(() => emailRefundIssued(bookingId, returned, policy.percent));
 
   const { error: recordError } = await supabase
     .from("payments")
-    .update({ payment_status: "refunded", refunded_amount: refundCents / 100 })
+    .update({ payment_status: "refunded", refunded_amount: sent.totalCents / 100 })
     .eq("id", payment.id);
   if (recordError) console.error("[refund] record:", recordError.message);
   else await stampRow("payments", payment.id, { refunded_at: new Date().toISOString() });
@@ -218,10 +300,12 @@ export async function issueRefund(bookingId: string): Promise<BookingActionResul
     action: "booking.refund",
     entity: "payment",
     entityId: payment.id,
-    summary: `Refunded $${(refundCents / 100).toFixed(2)} (${policy.label}) on ${describeBooking({ room: (room as { name?: string | null } | null)?.name?.trim() || "Room", start: booking.start_date_time, end: booking.end_date_time })}`,
-    meta: { bookingId, percent: policy.percent, amount: refundCents / 100, recorded: !recordError },
+    summary: `${sent.sentCents ? "Refunded" : "Recorded a refund Stripe had already sent:"} $${returned.toFixed(2)} (${policy.label}) on ${describeBooking({ room: (room as { name?: string | null } | null)?.name?.trim() || "Room", start: booking.start_date_time, end: booking.end_date_time })}`,
+    meta: { bookingId, percent: policy.percent, amount: returned, sentNow: sent.sentCents / 100, recorded: !recordError },
   });
 
   revalidateSchedule();
-  return { success: true, refunded: true, message: `${policy.label}: $${(refundCents / 100).toFixed(2)} returned.` };
+  if (recordError) return { success: true, refunded: true, message: "Refunded in Stripe, but the payment record didn’t update. Send it again to fix the record; it won’t pay twice." };
+  if (!sent.sentCents) return { success: true, refunded: true, message: `Stripe had already returned $${returned.toFixed(2)}, so nothing more was sent. The record is up to date now.` };
+  return { success: true, refunded: true, message: `${policy.label}: $${returned.toFixed(2)} returned.` };
 }

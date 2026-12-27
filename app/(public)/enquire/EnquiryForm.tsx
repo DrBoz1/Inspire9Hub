@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { useActionState, useEffect, useRef } from "react";
 import { Building2, ChevronDown, Mail, MailCheck, Phone, Sparkles, UserRound, Users } from "lucide-react";
 import { HEARD_VIA, INTERESTS, MESSAGE_MAX, TEAM_MAX, type LeadField } from "@/lib/admin-leads";

@@ -1,100 +1,64 @@
 "use client";
 
-import { useState } from "react";
-import { Check, DoorOpen, MapPin, Pencil, TrendingDown, Users } from "lucide-react";
-import { AdminSearch, AdminSegmented, AdminToolbar } from "@/components/admin/AdminToolbar";
+import { useRef, useState } from "react";
+import { ChevronRight, DoorOpen } from "lucide-react";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
-import { DEFAULT_ROOM_IMAGE } from "@/lib/constants";
+import { RoomPhoto } from "@/components/admin/RoomPhoto";
+import { amenityWords, formatPrice, hasStockPhoto, sharedAmenities, sortRooms, type AdminRoom } from "@/lib/admin-rooms";
 import { getPriceDropInfo } from "@/lib/pricing";
-import { amenitySummary, formatPrice, matchesRoom, roomStatus, sortRooms, type AdminRoom, type RoomSort } from "@/lib/admin-rooms";
-import RoomEditDialog from "./RoomEditDialog";
+import { isOpen } from "@/lib/spaces";
+import { RoomPanel } from "./RoomPanel";
 
-export function RoomsBoard({ initialRooms }: { initialRooms: AdminRoom[] }) {
-  const [rooms, setRooms] = useState(initialRooms);
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<RoomSort>("capacity");
-  const [editingId, setEditingId] = useState<string | null>(null);
-
-  const shown = sortRooms(rooms.filter((r) => matchesRoom(r, query)), sort);
-  const editing = rooms.find((r) => r.id === editingId) ?? null;
+/** Every room as one price list, smallest first. */
+export function RoomsBoard({ rooms }: { rooms: AdminRoom[] }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opener = useRef<Element | null>(null);
+  // Said once above the list, so each room only has to say what sets it apart.
+  const shared = sharedAmenities(rooms);
 
   return (
     <>
-      <div className="admin-rooms-bar">
-        <AdminToolbar>
-          <AdminSearch label="Search spaces" value={query} onChange={setQuery} placeholder="Search by name or location" />
-          <AdminSegmented
-            label="Sort spaces"
-            value={sort}
-            onChange={setSort}
-            options={[
-              { value: "capacity", label: "By size" },
-              { value: "price", label: "By price" },
-              { value: "name", label: "A–Z" },
-            ]}
-          />
-        </AdminToolbar>
-      </div>
-
-      {shown.length === 0 ? (
-        <section className="hub-surface" aria-label="Spaces">
-          <AdminEmpty icon={<DoorOpen size={18} />} title={query ? `No spaces match “${query.trim()}”` : "No spaces yet"}>
-            {query ? "Try another name or location." : "Spaces added to the floor plan will appear here."}
-          </AdminEmpty>
-        </section>
-      ) : (
-        <ul className="admin-room-grid" aria-label="Spaces">
-          {shown.map((room) => (
-            <li key={room.id}><RoomTile room={room} onEdit={() => setEditingId(room.id)} /></li>
-          ))}
-        </ul>
-      )}
-
-      {editing && (
-        <RoomEditDialog
-          key={editing.id}
-          room={editing}
-          onClose={() => setEditingId(null)}
-          onSaved={(saved) => setRooms((current) => current.map((r) => (r.id === editing.id ? { ...r, ...saved } : r)))}
-        />
-      )}
+      <section className="hub-surface admin-panel admin-rooms" aria-labelledby="admin-rooms-title">
+        <header>
+          <h2 id="admin-rooms-title">Rooms</h2>
+          {shared.length > 0 && <p>Every room has {amenityWords(shared)}.</p>}
+        </header>
+        {rooms.length === 0
+          ? <AdminEmpty icon={<DoorOpen size={18} />} title="No rooms yet">Rooms added to the floor plan appear here, ready for a photo and a price.</AdminEmpty>
+          : <ul>{sortRooms(rooms).map((room) => <li key={room.id}><RoomRow room={room} shared={shared} onOpen={() => { opener.current = document.activeElement; setOpenId(room.id); }} /></li>)}</ul>}
+      </section>
+      <RoomPanel
+        room={rooms.find((r) => r.id === openId) ?? null}
+        onClose={() => setOpenId(null)}
+        returnTo={() => { if (opener.current instanceof HTMLElement) opener.current.focus(); }}
+      />
     </>
   );
 }
 
-function RoomTile({ room, onEdit }: { room: AdminRoom; onEdit: () => void }) {
+function RoomRow({ room, shared, onOpen }: { room: AdminRoom; shared: readonly string[]; onOpen: () => void }) {
   const drop = getPriceDropInfo(room.price_per_hour, room.regular_price_per_hour);
-  const { shown, more } = amenitySummary(room.amenities);
-  const status = roomStatus(room);
-
+  const extras = room.amenities.filter((a) => !shared.includes(a));
+  const open = isOpen(room);
   return (
-    <article className="hub-surface admin-room-tile" data-status={status.key} aria-labelledby={`room-${room.id}`}>
-      <div className="admin-room-photo" role="img" aria-label={`Photo of ${room.name}`} style={{ backgroundImage: `url("${room.image_url || DEFAULT_ROOM_IMAGE}")` }}>
-        <span className="admin-room-price">
-          {drop && <del>{formatPrice(drop.regularPrice)}</del>}
-          <strong>{formatPrice(room.price_per_hour)}</strong>
-          <small>/ hour</small>
-        </span>
-        {drop && <span className="admin-room-drop"><TrendingDown size={12} aria-hidden />{drop.percentOff}% off</span>}
-      </div>
-      <div className="admin-room-body">
-        <div className="admin-room-title">
-          <h2 id={`room-${room.id}`}>{room.name}</h2>
-          {status.key !== "live" && <span className="hub-status-badge" data-status={status.key === "removed" ? "cancelled" : "pending"}>{status.label}</span>}
-        </div>
-        <p className="admin-room-meta">
-          <span><MapPin size={12} aria-hidden />{room.location ?? "Inspire9"}</span>
-          <span><Users size={12} aria-hidden />Up to {room.capacity}</span>
-        </p>
-        <ul className="admin-room-amenities" aria-label="Amenities">
-          {shown.map((label) => <li key={label}><Check size={11} aria-hidden />{label}</li>)}
-          {more > 0 && <li className="admin-room-more">+{more} more</li>}
-          {shown.length === 0 && <li className="admin-room-more">No amenities listed</li>}
-        </ul>
-        <button type="button" className="hub-button hub-button-outline admin-room-edit" onClick={onEdit}>
-          <Pencil size={13} aria-hidden />Edit {room.name}
-        </button>
-      </div>
-    </article>
+    <button type="button" className="admin-room" data-closed={!open || undefined} onClick={onOpen}>
+      <span className="admin-room-photo"><RoomPhoto src={room.image_url} sizes="128px" /></span>
+      <span className="admin-room-name">
+        <strong>{room.name}</strong>
+        <small>{room.location ?? "Inspire9"}, seats {room.capacity}</small>
+      </span>
+      <span className="admin-room-extras">
+        {extras.length > 0 && <span>{shared.length ? "Also has" : "Has"} {amenityWords(extras)}</span>}
+        {!open && <i className="admin-flag">Not taking bookings</i>}
+        {drop && <i className="admin-flag" data-tone="red">{drop.percentOff}% off</i>}
+        {hasStockPhoto(room) && <i className="admin-flag" data-tone="amber">Stock photo</i>}
+      </span>
+      <span className="admin-room-price">
+        {drop && <><span className="sr-only">Normally </span><del>{formatPrice(drop.regularPrice)}</del> </>}
+        <strong>{formatPrice(room.price_per_hour)}</strong>
+        <small>an hour</small>
+      </span>
+      <ChevronRight size={17} aria-hidden />
+    </button>
   );
 }

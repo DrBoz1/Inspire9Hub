@@ -3,6 +3,7 @@
 import Form from "next/form";
 import { useEffect, useRef } from "react";
 import { Search, X } from "lucide-react";
+import { FormPending } from "@/components/form-pending";
 import type { Outcome } from "@/lib/admin-compliance";
 
 const PAUSE_MS = 300;
@@ -43,6 +44,7 @@ export function DecisionSearch({ q, outcome }: { q: string; outcome: Outcome | n
       >
         <X size={15} aria-hidden />
       </button>
+      <FormPending />
     </Form>
   );
 }

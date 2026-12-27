@@ -21,15 +21,6 @@ export const STAGE_LABELS: Record<LeadStage, string> = {
   won: "Won",
   lost: "Lost",
 };
-/** Matches hub-status-badge colours, so a stage reads the same as a status elsewhere. */
-export const STAGE_TONES: Record<LeadStage, string> = {
-  new: "pending",
-  contacted: "inactive",
-  tour_booked: "inactive",
-  trial: "inactive",
-  won: "confirmed",
-  lost: "cancelled",
-};
 
 export const INTERESTS = {
   hot_desk: "Hot desk",
@@ -186,6 +177,8 @@ const oneLine = (value: unknown) => text(value).replace(/\s+/g, " ").trim();
 const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 const PHONE = /^\+?[\d\s()-]{6,20}$/;
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+/** "2027-02-31" has the right shape but rolls over into March. */
+const isRealDate = (key: string) => DATE_KEY.test(key) && new Date(`${key}T00:00:00Z`).toJSON()?.slice(0, 10) === key;
 
 /**
  * `staff` unlocks the fields only the admin form sets: where the lead came from
@@ -240,7 +233,7 @@ export function validateLead(
 
     const follow = text(input.nextFollowUp).trim();
     if (follow) {
-      if (!DATE_KEY.test(follow) || Number.isNaN(Date.parse(`${follow}T00:00:00Z`))) errors.nextFollowUp = "That isn’t a real date.";
+      if (!isRealDate(follow)) errors.nextFollowUp = "That isn’t a real date.";
       else if (options.today && follow < options.today) errors.nextFollowUp = "Pick today or a later date.";
       else next_follow_up = follow;
     }
@@ -350,18 +343,63 @@ export function isStale(lead: Pick<Lead, "stage" | "lastActivityAt" | "nextFollo
   return now.getTime() - Date.parse(lead.lastActivityAt) >= days * 86_400_000;
 }
 
-/** Most urgent first: overdue follow-ups, then due today, then gone quiet, then newest. */
+export type NextState = "overdue" | "today" | "reply" | "quiet" | "booked" | "waiting" | "won" | "lost";
+
+const midSentence = (label: string) => label.replace(/^(Today|Yesterday)/, (word) => word.toLowerCase());
+
+/** The one thing to do about a lead, or where it stands when there's nothing to do. */
+export function nextStep(lead: Lead, now: Date): { state: NextState; text: string } {
+  if (lead.stage === "won") return { state: "won", text: `Won ${midSentence(whenLabel(lead.closedAt ?? lead.lastActivityAt, now))}` };
+  if (lead.stage === "lost") return { state: "lost", text: lead.lostReason ? LOST_REASONS[lead.lostReason] : "Lost" };
+  const follow = followUpState(lead, now);
+  if (follow === "overdue") return { state: "overdue", text: `Follow-up was due ${dayLabel(lead.nextFollowUp!)}` };
+  if (follow === "today") return { state: "today", text: "Follow up today" };
+  if (follow !== "none") return { state: "booked", text: `Follow up ${dayLabel(lead.nextFollowUp!)}` };
+  // Before "gone quiet": nobody has ever answered them, which is worse.
+  if (lead.stage === "new") {
+    const came = whenLabel(lead.createdAt, now);
+    return { state: "reply", text: came === "Today" ? "New today, no reply yet" : `No reply yet, came in ${midSentence(came)}` };
+  }
+  if (isStale(lead, now)) return { state: "quiet", text: `Gone quiet, nothing for ${Math.floor((now.getTime() - Date.parse(lead.lastActivityAt)) / 86_400_000)} days` };
+  return { state: "waiting", text: `Last contact ${midSentence(whenLabel(lead.lastActivityAt, now))}` };
+}
+
+const URGENT: NextState[] = ["overdue", "today", "reply", "quiet"];
+
+/** Most urgent first: overdue follow-ups, due today, never answered, gone quiet, then the rest, newest first. */
 export function sortForBoard(leads: Lead[], now: Date): Lead[] {
-  const weight = (l: Lead) => {
-    const f = followUpState(l, now);
-    if (f === "overdue") return 0;
-    if (f === "today") return 1;
-    if (isStale(l, now)) return 2;
-    if (l.stage === "new") return 3;
-    if (isOpen(l.stage)) return 4;
-    return 5;
-  };
-  return [...leads].sort((a, b) => weight(a) - weight(b) || b.createdAt.localeCompare(a.createdAt));
+  const weight = new Map(leads.map((l) => {
+    const i = URGENT.indexOf(nextStep(l, now).state);
+    return [l, i >= 0 ? i : isOpen(l.stage) ? URGENT.length : URGENT.length + 1];
+  }));
+  const reply = URGENT.indexOf("reply");
+  return [...leads].sort((a, b) => {
+    const [x, y] = [weight.get(a)!, weight.get(b)!];
+    if (x !== y) return x - y;
+    // Among people still waiting for an answer, whoever has waited longest goes first.
+    return x === reply ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt);
+  });
+}
+
+/** The leads someone should get back to, most urgent first. */
+export const toGetBackTo = (leads: Lead[], now: Date) => sortForBoard(leads, now).filter((l) => URGENT.includes(nextStep(l, now).state));
+
+/** The line under that count: "2 waiting for a first reply, 1 to follow up." With nobody waiting, who's next. */
+export function todoNote(leads: Lead[], now: Date): string {
+  const states = toGetBackTo(leads, now).map((l) => nextStep(l, now).state);
+  const count = (...of: NextState[]) => states.filter((s) => of.includes(s)).length;
+  const [reply, follow, quiet] = [count("reply"), count("overdue", "today"), count("quiet")];
+  if (states.length) return `${[reply && `${reply} waiting for a first reply`, follow && `${follow} to follow up`, quiet && `${quiet} gone quiet`].filter(Boolean).join(", ")}.`;
+  const next = leads.filter((l) => nextStep(l, now).state === "booked").sort((a, b) => a.nextFollowUp!.localeCompare(b.nextFollowUp!))[0];
+  return next ? `Next is ${next.name}, ${dayLabel(next.nextFollowUp!)}.` : "New enquiries show up here as they arrive.";
+}
+
+/** "8 open. 3 of the 5 that finished became members, 60%." */
+export function boardLine(leads: Lead[], now: Date): string {
+  if (!leads.length) return "People who might become members.";
+  const { open, won, winRate } = boardStats(leads, now);
+  const closed = leads.length - open;
+  return `${open} open.${winRate === null ? "" : ` ${won} of the ${closed} that finished became ${closed === 1 ? "a member" : "members"}, ${Math.round(winRate * 100)}%.`}`;
 }
 
 // ─── Reporting ───────────────────────────────────────────────────────────────
@@ -457,6 +495,22 @@ export function validateNote(kind: unknown, body: unknown): { kind: NoteKind; bo
   if (!text) return { error: "Write what happened." };
   if (text.length > MESSAGE_MAX) return { error: `Keep it to ${MESSAGE_MAX} characters.` };
   return { kind: kind as NoteKind, body: text };
+}
+
+/** Getting in touch moves a new lead on. A plain note doesn't: writing something down isn't answering them. */
+export const logMovesOn = (lead: Pick<Lead, "stage">, kind: NoteKind) => lead.stage === "new" && kind !== "note";
+
+/**
+ * The follow-up date a lead has once something is logged. A new date wins.
+ * Without one, a date that's due has just been dealt with, so it's cleared, and
+ * one still to come stays.
+ */
+export function followUpAfterLog(lead: Pick<Lead, "stage" | "nextFollowUp">, picked: unknown, today: string): { value: string | null } | { error: string } {
+  if (!isOpen(lead.stage)) return { value: lead.nextFollowUp };
+  if (picked === null || picked === undefined || picked === "") return { value: lead.nextFollowUp && lead.nextFollowUp > today ? lead.nextFollowUp : null };
+  if (typeof picked !== "string" || !isRealDate(picked)) return { error: "That isn’t a real date." };
+  if (picked < today) return { error: "Pick today or a later date." };
+  return { value: picked };
 }
 
 // ─── Board summary ───────────────────────────────────────────────────────────

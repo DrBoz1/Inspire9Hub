@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { matchesFilter, memberCounts, passStatus, searchMembers, statusTone, toMemberDetails, toMemberRow, type MemberRow } from "./admin-members";
+import { bookedToday, isQuiet, matchesFilter, memberCounts, passStatus, searchMembers, toMemberDetails, toMemberRow, todayNote, visitDay, visitSummary, type MemberRow, type RawMember } from "./admin-members";
+
+/** Tuesday 9 February 2027, 11:20 am in Melbourne. */
+const NOW = new Date("2027-02-09T00:20:00Z");
 
 const rows: MemberRow[] = [
   toMemberRow({ id: "1", full_name: "Alex Chen", email: "alex@northwind.com", company_name: "Northwind", member_status: "Active", induction_status: "Complete" }),
@@ -10,13 +13,13 @@ const rows: MemberRow[] = [
 
 describe("member list", () => {
   it("reads rows with sensible defaults", () => {
-    expect(rows[2]).toEqual({ id: "3", name: "New member", email: null, company: null, mobile: null, status: "Suspended", induction: "not_started" });
+    expect(rows[2]).toEqual({ id: "3", name: "New member", email: null, company: null, mobile: null, status: "Suspended", induction: "not_started", today: [], next: null, last: null });
     expect(rows[3].status).toBe("Inactive");
   });
 
   it("filters and counts", () => {
-    expect(memberCounts(rows)).toEqual({ all: 4, active: 1, inactive: 2, suspended: 1, review: 1 });
-    expect(rows.filter((r) => matchesFilter(r, "review")).map((r) => r.id)).toEqual(["2"]);
+    expect(memberCounts(rows, NOW)).toEqual({ all: 4, active: 1, inactive: 2, suspended: 1, review: 1, quiet: 1 });
+    expect(rows.filter((r) => matchesFilter(r, "review", NOW)).map((r) => r.id)).toEqual(["2"]);
   });
 
   it("searches name, email, company and mobile", () => {
@@ -26,8 +29,57 @@ describe("member list", () => {
     expect(searchMembers(rows, "  ")).toHaveLength(4);
   });
 
-  it("colours statuses", () => {
-    expect([statusTone("Active"), statusTone("Suspended"), statusTone("Inactive")]).toEqual(["active", "cancelled", "inactive"]);
+  it("finds a phone number however it's spaced, and names by their parts", () => {
+    for (const q of ["0412345678", "0412 345", "(0412) 345-678", "345678"]) expect(searchMembers(rows, q).map((r) => r.id), q).toEqual(["2"]);
+    expect(searchMembers(rows, "nair studio").map((r) => r.id)).toEqual(["4"]);
+    expect(searchMembers(rows, "alex studio")).toHaveLength(0);
+  });
+});
+
+describe("visits", () => {
+  // Melbourne is UTC+11 here, so 9 am on the 9th is 22:00 on the 8th.
+  const visit = (start: string, end: string, name: string | null = "Dream Room") => ({ start_date_time: `2027-02-${start}:00Z`, end_date_time: `2027-02-${end}:00Z`, workspaces: { name } });
+  const member = (name: string, over: Partial<RawMember> = {}) => toMemberRow({ id: name, full_name: name, member_status: "Active", induction_status: "Complete", ...over });
+
+  it("names the day the way someone would say it", () => {
+    const day = (iso: string) => visitDay(iso, NOW);
+    expect(["2027-02-09T09:00:00Z", "2027-02-09T22:00:00Z", "2027-02-08T01:00:00Z"].map(day)).toEqual(["today", "tomorrow", "yesterday"]);
+    expect([day("2027-02-12T01:00:00Z"), day("2027-02-16T01:00:00Z"), day("2027-02-05T01:00:00Z"), day("2026-11-12T01:00:00Z")]).toEqual(["Friday", "16 February", "5 February", "12 November 2026"]);
+  });
+
+  it("says when someone's next in, or was last", () => {
+    expect(visitSummary(member("a", { next: [visit("08T23:00", "09T02:00")] }), NOW)).toEqual({ label: "Booked in now,", when: "until 1:00 pm" });
+    expect(visitSummary(member("a", { next: [visit("09T22:00", "09T23:00")], last: [visit("01T00:00", "01T01:00")] }), NOW)).toEqual({ label: "Next in", when: "tomorrow, 9:00 am" });
+    expect(visitSummary(member("a", { last: [visit("01T00:00", "01T01:00")] }), NOW)).toEqual({ label: "Last visit", when: "1 February" });
+    expect(visitSummary(member("a"), NOW)).toBeNull();
+  });
+
+  it("lists who's booked in today once each, finished ones last", () => {
+    const rows = [
+      member("Finished", { today: [visit("08T21:00", "08T22:00")] }),
+      member("Later", { today: [visit("09T03:00", "09T04:00", null)] }),
+      member("Twice", { today: [visit("08T21:00", "08T22:00"), visit("08T23:00", "09T02:00", "Pool Room")] }),
+      member("Elsewhere"),
+    ];
+    expect(bookedToday(rows, NOW).map((p) => [p.row.name, p.state, p.visit.room])).toEqual([["Twice", "now", "Pool Room"], ["Later", "later", "Room"], ["Finished", "finished", "Dream Room"]]);
+    expect(todayNote(rows, NOW)).toBe("1 right now, 1 still to come.");
+    expect(todayNote([rows[0]], NOW)).toBe("All finished for the day.");
+  });
+
+  it("points to whoever's next when nobody's in today", () => {
+    const rows = [member("Priya", { next: [visit("12T01:00", "12T02:00")] }), member("Tom", { next: [visit("09T22:00", "09T23:00")] })];
+    expect(todayNote(rows, NOW)).toBe("Next is Tom, tomorrow at 9:00 am.");
+    expect(todayNote([member("Priya")], NOW)).toContain("Nobody has anything booked");
+  });
+
+  it("calls someone quiet after two months with nothing booked, but only if they could come", () => {
+    const longAgo = { start_date_time: "2026-12-01T00:00:00Z", end_date_time: "2026-12-01T01:00:00Z" };
+    const justInside = { start_date_time: "2026-12-12T00:00:00Z", end_date_time: "2026-12-12T01:00:00Z" };
+    expect(isQuiet(member("a", { last: [longAgo] }), NOW)).toBe(true);
+    expect(isQuiet(member("a"), NOW)).toBe(true);
+    expect(isQuiet(member("a", { last: [justInside] }), NOW)).toBe(false);
+    expect(isQuiet(member("a", { last: [longAgo], next: [visit("12T01:00", "12T02:00")] }), NOW)).toBe(false);
+    expect(isQuiet(member("a", { member_status: "Inactive", induction_status: "Pending" }), NOW)).toBe(false);
   });
 });
 
@@ -44,6 +96,13 @@ describe("member details", () => {
     expect(details.bookings[0]).toMatchObject({ room: "Dream Room", status: "confirmed" });
     expect(details.payments[0]).toMatchObject({ amount: 24.5, refunded: null, method: "card" });
     expect(details.passes[0].type).toBe("day pass");
+    expect(details.bookingCount).toBe(1);
+  });
+
+  it("adds up what they've spent, less what went back", () => {
+    const pay = (id: string, amount: number, payment_status: string, refunded_amount: number | null = null) => ({ id, amount, payment_status, refunded_amount });
+    const { spent, bookingCount } = toMemberDetails({ induction: null, bookings: [], bookingCount: 35, passes: [], payments: [pay("1", 50, "paid"), pay("2", 40, "refunded", 20), pay("3", 30, "refunded")] });
+    expect([spent, bookingCount]).toEqual([70, 35]);
   });
 
   it("copes with a member who never submitted an induction", () => {

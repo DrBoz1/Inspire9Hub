@@ -7,6 +7,10 @@ import {
   endLabel,
   endOfHubDay,
   endPresets,
+  boardNote,
+  boardOrder,
+  isForgotten,
+  needsEndDate,
   noticeboard,
   notExpiredFilter,
   postedLabel,
@@ -48,10 +52,33 @@ describe("states", () => {
     expect(announcementCounts(list, NOW)).toEqual({ live: 2, ended: 1, archived: 1, all: 4 });
   });
 
-  it("shows members only the newest five live ones", () => {
+  it("shows members five live ones, and says which have no room", () => {
     const list = Array.from({ length: 7 }, (_, i) => item({ id: `a${i}`, createdAt: `2026-09-0${i + 1}T01:00:00.000Z` }));
     list.push(item({ id: "archived", status: "archived", createdAt: "2026-09-14T00:00:00.000Z" }));
-    expect(noticeboard(list, NOW).map((a) => a.id)).toEqual(["a6", "a5", "a4", "a3", "a2"]);
+    const { showing, noRoom } = noticeboard(list, NOW);
+    expect(showing.map((a) => a.id)).toEqual(["a6", "a5", "a4", "a3", "a2"]);
+    expect(noRoom.every((a) => announcementState(a, NOW) === "live" && !showing.includes(a))).toBe(true);
+  });
+
+  it("never lets newer posts push an urgent alert off", () => {
+    const post = (id: string, type: string, day: number, over: Partial<Announcement> = {}): Announcement => ({ id, type, title: id, message: "m", status: "active", createdAt: `2026-01-${String(day).padStart(2, "0")}T00:00:00Z`, expiresAt: null, ...over });
+    const list = [post("old alert", "alert", 1), ...[10, 11, 12, 13, 14, 15].map((d) => post(`post ${d}`, "general", d)), post("new alert", "alert", 9), post("archived alert", "alert", 16, { status: "archived" })];
+    const { showing, noRoom } = noticeboard(list, NOW);
+    expect(showing.map((a) => a.id)).toEqual(["new alert", "old alert", "post 15", "post 14", "post 13"]);
+    expect(noRoom.map((a) => a.id)).toEqual(["post 12", "post 11", "post 10"]);
+    // The member dashboard orders its own rows with the same rule.
+    expect(boardOrder([{ type: "general" }, { type: null }, { type: "alert" }]).map((a) => a.type)).toEqual(["alert", "general", null]);
+  });
+
+  it("points out what's been forgotten", () => {
+    const at = (days: number, over: Partial<Announcement> = {}): Announcement => ({ id: `${days}`, type: "general", title: "t", message: "m", status: "active", createdAt: new Date(NOW.getTime() - days * 86_400_000).toISOString(), expiresAt: null, ...over });
+    const later = new Date(NOW.getTime() + 86_400_000).toISOString();
+    expect([at(29), at(27), at(90, { expiresAt: later }), at(90, { status: "archived" })].map((a) => isForgotten(a, NOW))).toEqual([true, false, false, false]);
+    expect(boardNote([], NOW)).toContain("Post one");
+    expect(boardNote([at(1)], NOW)).toBe("In the order members see them.");
+    expect(boardNote([at(29)], NOW)).toBe("One has been up for a month or more with no end date.");
+    expect(boardNote([1, 2, 3, 4, 5, 6].map((d) => at(d)), NOW)).toBe("1 more is live, but members only see 5.");
+    expect(["event", "maintenance", "hours", "alert", "general", "reminder"].filter(needsEndDate)).toEqual(["event", "maintenance", "hours"]);
   });
 
   it("filters out ended ones on the member dashboard", () => {

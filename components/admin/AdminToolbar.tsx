@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import type { ReactNode } from "react";
 import { Search, X } from "lucide-react";
 

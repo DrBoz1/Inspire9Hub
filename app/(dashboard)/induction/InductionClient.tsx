@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { AlertCircle, ArrowRight, ArrowUpDown, Check, Copy, LifeBuoy, Loader2, LockKeyhole, Sparkles, Wifi } from "lucide-react";
 import { submitInduction } from "@/app/(auth)/actions";
 import { IDLE_FORM, LIMITS, hasErrors, inductionProgress, validateInduction, type InductionStage, type InductionValues, type ProfileValues } from "@/lib/member-forms";

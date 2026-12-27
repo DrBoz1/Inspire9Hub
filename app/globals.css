@@ -129,6 +129,30 @@
   }
 }
 
+/* Every link answers a click: it dims under the finger, then pulses until its page is ready.
+   data-pending comes from components/hub-link.tsx. */
+@layer base {
+  a:active {
+    opacity: 0.65;
+  }
+  a[data-pending] {
+    cursor: progress;
+    animation: hub-waiting 0.7s 0.12s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes hub-waiting {
+  from { opacity: 0.9; }
+  to { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-pending] {
+    animation: none !important;
+    opacity: 0.6;
+  }
+}
+
 /* Theme toggle uses the View Transitions API for a circular reveal from the
    click point — these rules hand full control of the animation to JS. */
 ::view-transition-old(root),

@@ -19,6 +19,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design work kept beside the app, not part of it (left out of tsconfig.json too).
+    "front end design skills/**",
+    "redesign prototype/**",
   ]),
 ]);
 

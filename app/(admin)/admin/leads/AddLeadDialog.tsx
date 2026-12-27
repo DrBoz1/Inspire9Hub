@@ -61,7 +61,6 @@ export function AddLeadDialog({ today, save, onClose, onSaved }: { today: string
     <Dialog open onOpenChange={(next) => { if (!next && !pending) onClose(); }}>
       <DialogContent className="hub-dialog admin-room-dialog admin-lead-dialog" overlayClassName="hub-booking-overlay">
         <DialogHeader className="admin-room-dialog-head">
-          <p className="hub-eyebrow">Leads</p>
           <DialogTitle>Add a lead</DialogTitle>
           <DialogDescription>Someone who walked in, rang or was referred. Website enquiries arrive on their own.</DialogDescription>
         </DialogHeader>

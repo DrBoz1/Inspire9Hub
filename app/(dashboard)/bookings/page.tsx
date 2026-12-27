@@ -6,12 +6,12 @@ import { memberDiscountPercent } from "@/lib/billing/member-discount";
 import { cancelPendingBooking } from "./actions";
 import { INDUCTION_STATUS } from "@/lib/constants";
 import { Clock, ArrowRight, Lock } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { getLocalDayBoundsUTC, HUB_TIMEZONE } from "@/lib/datetime";
 import BookingsHero from "./BookingsHero";
 import { DayPassCard } from "./DayPassCard";
 import { getDayPassOffer } from "./day-passes";
-import { roomsOnly } from "@/lib/spaces";
+import { isOpen, roomsOnly } from "@/lib/spaces";
 import { todayIn } from "@/features/booking-map/zoned-time";
 
 export default async function BookingsPage(props: {
@@ -85,8 +85,8 @@ export default async function BookingsPage(props: {
 
   // Shown at the member's rate if their plan has one; checkout works the charge out again itself.
   const discount = user ? await memberDiscountPercent(user.id) : 0;
-  // Desks are sold as day passes, by the card above, not as room cards.
-  const rooms = withMemberRates(roomsOnly(roomsRes.data ?? []), discount).map((room) => ({
+  // Desks are sold as day passes, by the card above, not as room cards. A room staff have closed isn't offered at all.
+  const rooms = withMemberRates(roomsOnly(roomsRes.data ?? []).filter(isOpen), discount).map((room) => ({
     ...room,
     busyToday: busyRoomIds.has(room.id),
   }));

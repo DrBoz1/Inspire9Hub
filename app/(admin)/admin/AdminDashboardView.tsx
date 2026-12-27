@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { ArrowRight, ArrowUpRight, CalendarCheck2, CheckCircle2, DoorOpen } from "lucide-react";
 import { formatCentsAmount } from "@/lib/admin-plans";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -6,7 +6,6 @@ import { AdminEmpty } from "@/components/admin/AdminEmpty";
 import { formatTime } from "@/features/booking-map/booking/time";
 import { initialsOf } from "@/lib/member-forms";
 import {
-  TIMELINE_KINDS,
   bookingPhase,
   dateTile,
   formatClock,
@@ -23,8 +22,8 @@ import {
   waitingDays,
   waitingLabel,
   type DashboardData,
-  type TimelineKind,
 } from "@/lib/admin-dashboard";
+import { RoomLines, RoomLinesKey } from "@/components/admin/RoomLines";
 import { TimelineBooking } from "./TimelineBooking";
 
 type Props = DashboardData & { adminName: string | null };
@@ -185,8 +184,8 @@ function TodayPanel({ data, now }: { data: DashboardData; now: Date }) {
 const FREE_SHOWN = 9;
 
 function SpacesPanel({ data, now }: { data: DashboardData; now: Date }) {
-  const { ticks, now: marker, booked, free, inUse, freeNow } = roomTimelines(data.rooms, data.today, now);
-  const kinds = (Object.keys(TIMELINE_KINDS) as TimelineKind[]).filter((kind) => booked.some((room) => room.bookings.some((b) => b.kind === kind)));
+  const line = roomTimelines(data.rooms, data.today, now);
+  const { booked, free, inUse, freeNow } = line;
   const moreFree = free.length - FREE_SHOWN;
   return (
     <section className="hub-surface admin-panel admin-dash-spaces" aria-labelledby="spaces-title">
@@ -203,34 +202,7 @@ function SpacesPanel({ data, now }: { data: DashboardData; now: Date }) {
         }
       />
       {data.rooms.length === 0 && <AdminEmpty icon={<DoorOpen size={18} />} title="No bookable spaces yet">Add rooms in Space management and they’ll appear here.</AdminEmpty>}
-      {booked.length > 0 && (
-        <div className="admin-line" style={{ "--hours": ticks.length - 1, "--now": `${marker?.left ?? 0}%` } as React.CSSProperties}>
-          <div className="admin-line-axis" aria-hidden>
-            <div>
-              {ticks.map((t, i) => {
-                const gap = marker ? Math.abs(t.minutes - marker.minutes) : Infinity;
-                // Every other hour is named, unless the current time's label would sit on top of it.
-                return i % 2 === 0 && gap >= 60 && <span key={t.minutes} data-near={gap < 95 || undefined} style={{ left: `${t.left}%` }}>{formatTime(t.minutes)}</span>;
-              })}
-              {marker && <b>{formatTime(marker.minutes)}</b>}
-            </div>
-          </div>
-          <ul>
-            {booked.map((room) => (
-              <li key={room.id} className="admin-line-row">
-                <div className="admin-line-room" data-in-use={room.inUse || undefined}>
-                  <span className="admin-line-icon" aria-hidden><DoorOpen size={17} strokeWidth={1.7} /></span>
-                  <span><strong>{room.name}</strong><small>{room.status}</small></span>
-                </div>
-                <div className="admin-line-track">
-                  {marker && <i className="admin-line-now" aria-hidden />}
-                  {room.bookings.map((b) => <TimelineBooking key={b.id} booking={b} room={room.name} />)}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {booked.length > 0 && <RoomLines line={line} rooms={booked} booking={(b, room) => <TimelineBooking key={b.id} booking={b} room={room.name} />} />}
       {free.length > 0 && (
         <ul className="admin-line-free" data-only={booked.length === 0 || undefined} aria-label="Free all day">
           {free.slice(0, FREE_SHOWN).map((room) => (
@@ -242,7 +214,7 @@ function SpacesPanel({ data, now }: { data: DashboardData; now: Date }) {
         </ul>
       )}
       {moreFree > 0 && <p className="admin-line-more">{moreFree} more space{moreFree === 1 ? " is" : "s are"} free all day. <Link href="/admin/bookings">See the full schedule</Link></p>}
-      {kinds.length > 0 && <ul className="admin-line-key" aria-label="Timeline key">{kinds.map((kind) => <li key={kind}><i data-kind={kind} aria-hidden />{TIMELINE_KINDS[kind]}</li>)}</ul>}
+      <RoomLinesKey rooms={booked} />
     </section>
   );
 }

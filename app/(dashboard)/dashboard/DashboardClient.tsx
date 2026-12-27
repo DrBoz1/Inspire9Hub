@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, ArrowUpRight, AlertCircle, ShieldCheck, Megaphone, CalendarDays, Wrench, AlertTriangle, Clock, Bell, BookOpen, MapPin, Check, LifeBuoy, IdCard } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import Image from "next/image";
 import { format, parseISO } from "date-fns";
 import { getAnnouncementType } from "@/lib/announcement-types";

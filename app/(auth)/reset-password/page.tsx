@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { ArrowLeft } from "lucide-react";
 import { AuthAlert } from "../AuthAlert";
 import { safeNotice } from "@/lib/auth-notices";

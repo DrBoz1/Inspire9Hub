@@ -15,6 +15,9 @@ import { memberRate } from "@/lib/billing/discount";
 import { deliverBillingNews } from "@/lib/billing/notify";
 import { emailSlotTaken } from "@/lib/email/booking-notices";
 import { isDeskRow } from "@/lib/spaces";
+import { SLOT_TAKEN_REASON } from "@/lib/refund-policy";
+import { recordFailedRefund } from "@/lib/refund-failed";
+import { stampRow } from "@/lib/audit";
 import { notifyStaff } from "@/lib/notify-staff";
 
 export const dynamic = "force-dynamic";
@@ -61,6 +64,8 @@ export async function POST(request: NextRequest) {
       return billing(event, () => syncSubscription((event.data.object as Stripe.Subscription).id, stamp));
     case "invoice":
       return billing(event, () => recordInvoice(event.data.object as Stripe.Invoice, stamp));
+    case "refund-failed":
+      return billing(event, () => recordFailedRefund(event.data.object as Stripe.Refund, event.created));
     default:
       return NextResponse.json({ received: true });
   }
@@ -223,6 +228,8 @@ async function handleCheckoutCompleted(event: Stripe.Event) {
           stripe_payment_intent_id: paymentIntentId,
         });
         if (recordError) console.error("[webhook] Slot-taken refund record:", JSON.stringify(recordError));
+        // If the bank turns this refund down later, it's still owed in full.
+        await stampRow("bookings", bookingId, { cancel_reason: SLOT_TAKEN_REASON });
         after(() => emailSlotTaken(bookingId, amount, session.id));
         return NextResponse.json({ received: true });
       }

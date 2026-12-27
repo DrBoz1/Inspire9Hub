@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { HUB_TIMEZONE } from "@/lib/datetime";
 import { ActivityMark } from "@/components/activity-mark";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { summarizePayments } from "@/lib/member-stats";
 import HistoryHero from "./HistoryHero";
 

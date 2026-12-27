@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin-guard";
 import { isUuid } from "@/lib/admin-compliance";
-import { IMAGE_TYPES, checkImage, cleanAmenities, looksLikeImage, parsePrice } from "@/lib/admin-rooms";
+import { IMAGE_TYPES, checkImage, cleanAmenities, looksLikeImage, normalPrice, parsePrice, toAdminRoom } from "@/lib/admin-rooms";
 import { recordAudit } from "@/lib/audit";
 import { parseDayPrice } from "@/lib/admin-desks";
 
@@ -64,7 +64,7 @@ export async function setDeskDayPrice(formData: FormData): Promise<DeskPriceResu
 
 export type RoomSaveResult = {
   error?: string;
-  saved?: { price_per_hour: number; regular_price_per_hour: number | null; image_url: string | null; amenities: string[]; show_rating: boolean };
+  saved?: { price_per_hour: number; regular_price_per_hour: number | null; image_url: string | null; amenities: string[]; show_rating: boolean; bookable: boolean };
 };
 
 // Server-side re-validation of every field — this is the same boundary that
@@ -81,9 +81,8 @@ export async function updateRoomDetails(formData: FormData): Promise<RoomSaveRes
   const price = parsePrice(formData.get("price_per_hour"));
   if ("error" in price) return { error: price.error };
 
-  // Default ON: a normal price edit moves the baseline with it. Only when an admin
-  // switches this off (a temporary promo) does the price drift below
-  // regular_price_per_hour and show the drop badge.
+  // A normal price edit moves the baseline with it. Only when an admin says it's
+  // an offer does the price sit below regular_price_per_hour and show the drop badge.
   const updateRegularPrice = formData.get("updateRegularPrice") === "true";
 
   const update: {
@@ -92,10 +91,16 @@ export async function updateRoomDetails(formData: FormData): Promise<RoomSaveRes
     show_rating?: boolean;
     image_url?: string;
     regular_price_per_hour?: number;
+    bookable?: boolean;
+    active?: boolean;
   } = { price_per_hour: price.value, amenities: cleanAmenities(formData.getAll("amenities")) };
-  if (updateRegularPrice) update.regular_price_per_hour = price.value;
   const showRating = formData.get("show_rating");
   if (showRating === "true" || showRating === "false") update.show_rating = showRating === "true";
+
+  // Left out by a caller that isn't changing it.
+  const taking = formData.get("bookable");
+  if (taking === "true") Object.assign(update, { bookable: true, active: true });
+  else if (taking === "false") update.bookable = false;
 
   const adminDb = createAdminClient();
 
@@ -104,9 +109,14 @@ export async function updateRoomDetails(formData: FormData): Promise<RoomSaveRes
   // new state only.
   const { data: before } = await adminDb
     .from("workspaces")
-    .select("name, price_per_hour")
+    .select("id, name, price_per_hour, regular_price_per_hour, active, bookable")
     .eq("id", roomId)
     .maybeSingle();
+  if (!before) return { error: "That space couldn’t be found." };
+  const was = toAdminRoom(before);
+  // Worked out from the stored prices, so an offer always has something real to be a drop from.
+  const normal = normalPrice(was);
+  update.regular_price_per_hour = updateRegularPrice || price.value >= normal ? price.value : normal;
 
   const file = formData.get("imageFile");
   if (file instanceof File && file.size > 0) {
@@ -131,28 +141,30 @@ export async function updateRoomDetails(formData: FormData): Promise<RoomSaveRes
     .from("workspaces")
     .update(update)
     .eq("id", roomId)
-    .select("price_per_hour, regular_price_per_hour, image_url, amenities, show_rating")
+    .select("price_per_hour, regular_price_per_hour, image_url, amenities, show_rating, active, bookable")
     .maybeSingle();
   if (error || !data) {
     console.error("[rooms] update:", error?.message ?? "no rows updated");
     return { error: "Couldn’t save this space. Please try again." };
   }
 
-  const roomName = before?.name?.trim() || "a space";
-  const oldPrice = before?.price_per_hour === undefined || before?.price_per_hour === null ? null : Number(before.price_per_hour);
-  const priceMoved = oldPrice !== null && oldPrice !== price.value;
+  const open = data.active !== false && data.bookable !== false;
+  const wasOpen = was.active && was.bookable;
+  const changes = [
+    was.price_per_hour !== price.value && `price $${was.price_per_hour.toFixed(2)} → $${price.value.toFixed(2)} per hour`,
+    open !== wasOpen && (open ? "opened for bookings" : "closed to new bookings"),
+  ].filter(Boolean);
   await recordAudit({
     actor: { id: guard.user.id, email: guard.user.email },
     action: "room.update",
     entity: "room",
     entityId: roomId,
-    summary: priceMoved
-      ? `Updated ${roomName}, price $${oldPrice.toFixed(2)} → $${price.value.toFixed(2)} per hour`
-      : `Updated ${roomName}`,
+    summary: [`Updated ${was.name}`, ...changes].join(", "),
     meta: {
-      priceFrom: oldPrice,
+      priceFrom: was.price_per_hour,
       priceTo: price.value,
-      baselineMoved: updateRegularPrice,
+      regularPrice: update.regular_price_per_hour,
+      open,
       photoReplaced: update.image_url !== undefined,
       amenities: update.amenities,
     },
@@ -169,6 +181,7 @@ export async function updateRoomDetails(formData: FormData): Promise<RoomSaveRes
       image_url: data.image_url,
       amenities: data.amenities ?? [],
       show_rating: data.show_rating !== false,
+      bookable: open,
     },
   };
 }

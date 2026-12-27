@@ -15,6 +15,9 @@ export function isDeskRow(row: SpaceRow): boolean {
 export const roomsOnly = <T extends SpaceRow>(rows: readonly T[]): T[] => rows.filter((row) => !isDeskRow(row));
 export const desksOnly = <T extends SpaceRow>(rows: readonly T[]): T[] => rows.filter(isDeskRow);
 
+/** Whether staff have it taking bookings. Both columns only exist once the floor plan migration has run, so missing means yes. */
+export const isOpen = (row: { active?: boolean | null; bookable?: boolean | null }): boolean => row.active !== false && row.bookable !== false;
+
 /** A desk's day price, or null when it isn't on sale. */
 export function dayPrice(value: unknown): number | null {
   const n = typeof value === "string" ? Number(value) : value;

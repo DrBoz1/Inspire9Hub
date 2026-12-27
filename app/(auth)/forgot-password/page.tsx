@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { ArrowLeft, MailCheck } from "lucide-react";
 import { sendPasswordReset } from "../actions";
 import { AuthAlert } from "../AuthAlert";

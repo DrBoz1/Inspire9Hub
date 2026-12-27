@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { getRefundPolicy, calcRefundCents } from "@/lib/refund-policy";
+import { sendRefund, type RefundSent } from "@/lib/refund-send";
 import { memberTotal } from "@/lib/billing/discount";
 import { memberDiscountPercent } from "@/lib/billing/member-discount";
 import { stampRow } from "@/lib/audit";
@@ -329,14 +330,19 @@ export async function cancelConfirmedBooking(bookingId: string) {
   // Determine refund amount from policy BEFORE cancelling
   const policy = getRefundPolicy(booking.start_date_time);
 
-  const { error: cancelErr } = await adminDb
+  // Only the click that actually cancels it carries on to the refund.
+  const { data: cancelled, error: cancelErr } = await adminDb
     .from("bookings")
     .update({ booking_status: "cancelled" })
-    .eq("id", bookingId);
+    .eq("id", bookingId)
+    .neq("booking_status", "cancelled")
+    .select("id");
 
   if (cancelErr) return { error: cancelErr.message };
+  if (!cancelled?.length) return { error: "This booking is already cancelled." };
+  const cancelledAt = new Date().toISOString();
   // Stamped after the cancel, so the audit columns can never block it.
-  await stampRow("bookings", bookingId, { cancelled_at: new Date().toISOString(), cancelled_by: user.id, cancel_reason: `Cancelled by the member, ${policy.label.toLowerCase()}` });
+  await stampRow("bookings", bookingId, { cancelled_at: cancelledAt, cancelled_by: user.id, cancel_reason: `Cancelled by the member, ${policy.label.toLowerCase()}` });
 
   // What the cancellation email tells them about the money; the branches below fill it in.
   let refund: CancelRefund = policy.percent > 0 ? { kind: "unpaid" } : { kind: "late" };
@@ -352,20 +358,14 @@ export async function cancelConfirmedBooking(bookingId: string) {
 
     if (payment?.stripe_payment_intent_id) {
       const refundCents = calcRefundCents(payment.amount, policy.percent);
+      let sent: RefundSent | null = null;
       try {
-        await stripe.refunds.create({
-          payment_intent: payment.stripe_payment_intent_id,
-          amount: refundCents,
+        sent = await sendRefund(stripe.refunds, {
+          paymentIntentId: payment.stripe_payment_intent_id,
+          paidCents: calcRefundCents(payment.amount, 100),
+          owedCents: refundCents,
+          cancelledAt,
         });
-        await adminDb
-          .from("payments")
-          .update({
-            payment_status: "refunded",
-            refunded_amount: refundCents / 100,
-          })
-          .eq("id", payment.id);
-        await stampRow("payments", payment.id, { refunded_at: new Date().toISOString() });
-        refund = { kind: "refunded", amountAUD: refundCents / 100, percent: policy.percent };
       } catch (err) {
         // Refund failed — flag the payment so it surfaces in the admin
         // bookings page, where the Issue Refund button can retry it.
@@ -375,6 +375,16 @@ export async function cancelConfirmedBooking(bookingId: string) {
           .update({ payment_status: "refund_failed" })
           .eq("id", payment.id);
         refund = { kind: "pending", amountAUD: refundCents / 100, percent: policy.percent };
+      }
+      // Outside the try: a record that won't save must not be flagged as money that wasn't sent.
+      if (sent) {
+        const { error: recordError } = await adminDb
+          .from("payments")
+          .update({ payment_status: "refunded", refunded_amount: sent.totalCents / 100 })
+          .eq("id", payment.id);
+        if (recordError) console.error("[cancel] refund record:", recordError.message);
+        else await stampRow("payments", payment.id, { refunded_at: new Date().toISOString() });
+        refund = { kind: "refunded", amountAUD: sent.returnedCents / 100, percent: policy.percent };
       }
     }
   }

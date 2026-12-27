@@ -19,6 +19,12 @@ import {
   whenLabel,
   type Lead,
   type RawLead,
+  boardLine,
+  followUpAfterLog,
+  logMovesOn,
+  nextStep,
+  toGetBackTo,
+  todoNote,
 } from "./admin-leads";
 
 let seq = 0;
@@ -213,7 +219,33 @@ describe("keeping on top of the board", () => {
     const fresh = lead({ name: "Fresh", created_at: "2026-09-17T00:00:00Z", last_activity_at: "2026-09-17T00:00:00Z" });
     const won = lead({ name: "Won", stage: "won", furthest_stage: "won" });
     const today = lead({ name: "Today", stage: "trial", next_follow_up: "2026-09-18", last_activity_at: "2026-09-17T00:00:00Z" });
-    expect(sortForBoard([won, fresh, quiet, today, overdue], NOW).map((l) => l.name)).toEqual(["Overdue", "Today", "Quiet", "Fresh", "Won"]);
+    const ignored = lead({ name: "Ignored", created_at: "2026-06-01T00:00:00Z", last_activity_at: "2026-06-01T00:00:00Z" });
+    const inHand = lead({ name: "In hand", stage: "contacted", last_activity_at: "2026-09-17T00:00:00Z" });
+    const all = [won, inHand, fresh, quiet, today, ignored, overdue];
+    // Never answered comes before gone quiet, and the longest wait comes first.
+    expect(sortForBoard(all, NOW).map((l) => l.name)).toEqual(["Overdue", "Today", "Ignored", "Fresh", "Quiet", "In hand", "Won"]);
+    expect(toGetBackTo(all, NOW).map((l) => l.name)).toEqual(["Overdue", "Today", "Ignored", "Fresh", "Quiet"]);
+    expect(todoNote(all, NOW)).toBe("2 waiting for a first reply, 2 to follow up, 1 gone quiet.");
+    expect(todoNote([lead({ name: "Theo", stage: "trial", next_follow_up: "2026-09-25" }), won], NOW)).toBe("Next is Theo, Fri 25 Sep.");
+    expect(todoNote([won], NOW)).toContain("New enquiries");
+  });
+
+  it("says the one thing to do next", () => {
+    const next = (over: Parameters<typeof lead>[0]) => nextStep(lead(over), NOW);
+    expect(next({ created_at: "2026-09-18T01:00:00Z" })).toEqual({ state: "reply", text: "New today, no reply yet" });
+    // Untouched for months is still someone nobody answered, not someone who went quiet.
+    expect(next({ created_at: "2026-06-01T02:00:00Z", last_activity_at: "2026-06-01T02:00:00Z" })).toEqual({ state: "reply", text: "No reply yet, came in 1 Jun" });
+    expect(next({ stage: "contacted", next_follow_up: "2026-09-17" })).toEqual({ state: "overdue", text: "Follow-up was due Thu 17 Sep" });
+    expect(next({ next_follow_up: "2026-09-25" })).toEqual({ state: "booked", text: "Follow up Fri 25 Sep" });
+    expect(next({ stage: "contacted", last_activity_at: "2026-09-07T00:00:00Z" })).toMatchObject({ state: "quiet", text: "Gone quiet, nothing for 11 days" });
+    expect(next({ stage: "contacted", last_activity_at: "2026-09-16T23:00:00Z" })).toEqual({ state: "waiting", text: "Last contact yesterday" });
+    expect(next({ stage: "lost", lost_reason: "price" })).toEqual({ state: "lost", text: "Price" });
+  });
+
+  it("sums up the board in a line", () => {
+    expect(boardLine([], NOW)).toBe("People who might become members.");
+    expect(boardLine([lead()], NOW)).toBe("1 open.");
+    expect(boardLine([lead(), lead({ stage: "won" }), lead({ stage: "won" }), lead({ stage: "lost", lost_reason: "price" })], NOW)).toBe("1 open. 2 of the 3 that finished became members, 67%.");
   });
 
   it("finds people by name, email, company or phone however it was typed", () => {
@@ -267,6 +299,20 @@ describe("the board's words and numbers", () => {
     expect(validateNote("stage", "Moved to Won")).toEqual({ error: "Pick what kind of update this is." });
     expect(validateNote("note", "   ")).toEqual({ error: "Write what happened." });
     expect("error" in validateNote("note", "x".repeat(2001))).toBe(true);
+  });
+
+  it("moves a new lead on once someone's been in touch, but not for a note", () => {
+    expect((["email", "call", "tour", "note"] as const).map((k) => logMovesOn(lead(), k))).toEqual([true, true, true, false]);
+    expect(logMovesOn(lead({ stage: "trial" }), "call")).toBe(false);
+  });
+
+  it("knows what a logged update does to the follow-up", () => {
+    const after = (next_follow_up: string | null, picked: unknown, stage = "contacted") => followUpAfterLog(lead({ next_follow_up, stage }), picked, "2026-09-18");
+    // Due or overdue: this was the follow-up. Still to come: it stands.
+    expect([after("2026-09-10", null), after("2026-09-18", null), after("2026-09-25", null), after(null, "")]).toEqual([{ value: null }, { value: null }, { value: "2026-09-25" }, { value: null }]);
+    expect([after("2026-09-10", "2026-09-21"), after(null, "2026-09-18")]).toEqual([{ value: "2026-09-21" }, { value: "2026-09-18" }]);
+    for (const bad of ["2026-09-17", "2026-02-31", "soon", 5]) expect(after(null, bad), String(bad)).toHaveProperty("error");
+    expect(after("2026-09-10", "2026-09-25", "won")).toEqual({ value: "2026-09-10" });
   });
 
   it("reads a note with safe defaults", () => {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/hub-link";
 import { ArrowUpRight, Map } from "lucide-react";
 
 export default function BookingsHero({ roomCount }: { roomCount?: number }) {

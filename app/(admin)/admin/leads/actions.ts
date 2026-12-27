@@ -12,7 +12,9 @@ import {
   SOURCES,
   STAGE_LABELS,
   dayLabel,
+  followUpAfterLog,
   isStage,
+  logMovesOn,
   stageNote,
   stagePatch,
   toLead,
@@ -155,29 +157,51 @@ export async function moveLeadStage(leadId: string, to: LeadStage, lostReason?: 
   return { saved, note };
 }
 
-export async function addLeadNote(leadId: string, kind: string, body: string): Promise<LeadUpdate> {
+export type LogResult = { error: string } | { saved: Lead; notes: LeadNote[] };
+
+/**
+ * "I rang them, and I'll ring again Friday", in one go: writes the update, sets
+ * or clears the follow-up, and moves a new lead to Contacted once someone has
+ * been in touch. `notes` are the lines it added to the history, newest first.
+ */
+export async function logLeadUpdate(leadId: string, kind: string, body: string, nextFollowUp: string | null): Promise<LogResult> {
   const who = await signedInStaff();
   if (!who.ok) return { error: who.error };
   if (!isUuid(leadId)) return { error: MISSING };
   const checked = validateNote(kind, body);
   if ("error" in checked) return checked;
+  const read = await readLead(leadId);
+  if ("error" in read) return read;
+  const { lead } = read;
+  const follow = followUpAfterLog(lead, nextFollowUp, todayIn(HUB_TIMEZONE));
+  if ("error" in follow) return follow;
 
-  const db = createAdminClient();
-  const { data: noteRow, error: noteError } = await db
-    .from("lead_notes")
-    .insert({ lead_id: leadId, kind: checked.kind, body: checked.body, author_id: who.actor.id, author_name: who.name })
-    .select(NOTE_COLUMNS)
-    .single();
-  if (noteError) {
-    if (noteError.code === "23503") return { error: MISSING };
-    return { error: friendly(noteError, "Couldn’t save that. Please try again.") };
+  const now = new Date();
+  const change = logMovesOn(lead, checked.kind) ? stagePatch(lead, "contacted", now) : null;
+  const patch = { ...(change && "patch" in change ? change.patch : {}), next_follow_up: follow.value, last_activity_at: now.toISOString(), updated_at: now.toISOString() };
+
+  // What they wrote is saved first: it's the part nobody could reconstruct.
+  const note = await writeNote(leadId, checked.kind, checked.body, { id: who.actor.id, name: who.name });
+  if (!note) return { error: "Couldn’t save that. Please try again." };
+
+  const { data, error } = await createAdminClient().from("leads").update(patch).eq("id", leadId).eq("stage", lead.stage).select(LEAD_COLUMNS).maybeSingle();
+  if (error || !data) {
+    if (error) console.error("[leads] log:", error.message);
+    return { error: `Your ${checked.kind} is saved, but ${error ? "the lead didn’t update" : "someone else changed this lead just now"}. Close it and open it again to see the latest.` };
   }
 
-  const now = new Date().toISOString();
-  const { data, error } = await db.from("leads").update({ last_activity_at: now, updated_at: now }).eq("id", leadId).select(LEAD_COLUMNS).maybeSingle();
-  if (error || !data) return { error: error ? friendly(error, "Saved, but the lead didn’t update. Refresh the page.") : MISSING };
+  const saved = toLead(data as RawLead);
+  const notes = [note];
+  if (saved.stage !== lead.stage) {
+    const moved = await writeNote(leadId, "stage", stageNote(lead.stage, saved.stage), { id: who.actor.id, name: who.name });
+    if (moved) notes.unshift(moved);
+    await recordAudit({ actor: who.actor, action: "lead.stage", entity: "lead", entityId: leadId, summary: `${stageNote(lead.stage, saved.stage)} for ${lead.name}`, meta: { from: lead.stage, to: saved.stage, by: checked.kind } });
+  }
+  if (saved.nextFollowUp && saved.nextFollowUp !== lead.nextFollowUp) {
+    await recordAudit({ actor: who.actor, action: "lead.update", entity: "lead", entityId: leadId, summary: `${who.name} set a follow-up for ${dayLabel(saved.nextFollowUp)} on ${saved.name}`, meta: { nextFollowUp: saved.nextFollowUp } });
+  }
   refresh();
-  return { saved: toLead(data as RawLead), note: toLeadNote(noteRow as RawLeadNote) };
+  return { saved, notes };
 }
 
 /** Who's looking after it, and when to get back to them. */

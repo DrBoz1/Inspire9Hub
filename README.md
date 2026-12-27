@@ -75,11 +75,14 @@ It is built on the Next.js App Router with React Server Components and Server Ac
 | --- | --- |
 | **Dashboard** | Today at a glance: bookings in progress, a room timeline, inductions waiting, membership revenue. |
 | **Insights** | Revenue over time, utilisation per room against real opening hours, a busy-hours heatmap, top spenders, cancellation patterns and the enquiry funnel. Exportable to CSV. |
-| **Leads** | A sales pipeline from enquiry to member: stages, owners, follow-up dates, notes and a full history of every contact. |
-| **Booking schedule** | Every booking, searchable and filterable, with cancel, cancel-and-refund and refund actions. Refunds follow the cancellation policy automatically. |
+| **Leads** | A sales pipeline from enquiry to member. The page opens on who needs an answer: overdue follow-ups, enquiries nobody has replied to, and people who've gone quiet. Logging a call or email also books the next follow-up and moves a new enquiry on. |
+| **Booking schedule** | Pick a day to see every room against the hours, with day passes alongside, or search every booking by member or room. Cancel with or without a refund. A refund is worked out from when the booking was cancelled, and one that fails stays at the top of the page until it goes through. |
 | **Memberships** | Plans synced from Stripe, who is on each one, who is leaving, and monthly recurring revenue. |
 | **Compliance** | The induction review queue with approve and reject, and a complete audit trail. |
-| **Rooms, members, announcements, staff** | Manage prices, photos and amenities; view any member's bookings, payments and passes; publish notices to the member dashboard; grant or revoke staff access. |
+| **Space management** | Set each room's price, photo and features, mark a lower price as an offer or as the new normal, and stop a room taking bookings while the ones already made still stand. Hot desks go on sale as day passes at one price. |
+| **Members** | See who's booked in today, when each member is next in, and who's gone quiet. Open anyone for their bookings, payments, membership, induction and passes. |
+| **Announcements** | Post notices to every member's dashboard, with an end date if they need one. Urgent alerts always come first, and the page shows the noticeboard as members see it, plus anything that's ended, archived or has no room. |
+| **Staff** | Grant or revoke staff access. |
 | **Alerts** | The team inbox hears about new enquiries, new members, cancellations and failed payments. |
 
 ---
@@ -331,6 +334,7 @@ Add an endpoint at `https://<your-domain>/api/webhooks/stripe` and subscribe it 
 | `customer.subscription.deleted` | Memberships that have ended |
 | `invoice.paid` | Membership receipts |
 | `invoice.payment_failed` | Payment problems and retry dates |
+| `refund.failed` | A refund the bank turned down after Stripe had accepted it: marks it as still owed and emails the team |
 
 ### Plans
 

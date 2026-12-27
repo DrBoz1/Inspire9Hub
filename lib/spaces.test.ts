@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayPrice, desksOnly, freeDesks, isDeskRow, roomsOnly } from "./spaces";
+import { dayPrice, desksOnly, freeDesks, isDeskRow, isOpen, roomsOnly } from "./spaces";
 
 const rows = [
   { id: "r1", name: "Dream Room", kind: "meeting_room", space_group: "rooms" },
@@ -32,5 +32,12 @@ describe("rooms and desks", () => {
     expect(dayPrice(35)).toBe(35);
     expect(dayPrice("42.5")).toBe(42.5);
     for (const none of [null, undefined, 0, -5, "abc", NaN]) expect(dayPrice(none)).toBeNull();
+  });
+});
+
+describe("isOpen", () => {
+  it("is only closed when staff have said so", () => {
+    expect([{}, { active: true, bookable: true }, { active: null, bookable: null }].map(isOpen)).toEqual([true, true, true]);
+    expect([{ bookable: false }, { active: false }].map(isOpen)).toEqual([false, false]);
   });
 });

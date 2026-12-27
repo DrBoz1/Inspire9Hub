@@ -21,6 +21,13 @@ const securityHeaders = [
   },
 ];
 
+/** Photos uploaded in Space management, and the stand-in for a room without one (lib/constants.ts). */
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const roomPhotos = [
+  ...(supabaseUrl ? [new URL("/storage/v1/object/public/room-images/**", supabaseUrl)] : []),
+  { protocol: "https" as const, hostname: "images.unsplash.com" },
+];
+
 const nextConfig: NextConfig = {
   // Hide the X-Powered-By: Next.js header — no free recon for attackers
   poweredByHeader: false,
@@ -29,6 +36,9 @@ const nextConfig: NextConfig = {
   // NEXT_DIST_DIR=.next-build sends it somewhere else, so a production build can
   // be checked on another port without taking the dev server down.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+
+  // Lets next/image send a small copy of a room photo instead of the whole upload.
+  images: { remotePatterns: roomPhotos },
 
   // Room photos can be up to 5MB (see lib/admin-rooms.ts); the default 1MB limit rejected most of them.
   experimental: {

@@ -1,5 +1,6 @@
-import { ALL_AMENITIES, type AmenityKey } from "@/lib/constants";
+import { ALL_AMENITIES, DEFAULT_ROOM_IMAGE, type AmenityKey } from "@/lib/constants";
 import { getPriceDropInfo } from "@/lib/pricing";
+import { isOpen } from "@/lib/spaces";
 
 export type AdminRoom = {
   id: string;
@@ -50,29 +51,46 @@ export function toAdminRoom(row: RawRoom): AdminRoom {
   };
 }
 
-export type RoomSort = "capacity" | "price" | "name";
+/** Smallest first. Removed spaces always sink to the bottom. */
+export const sortRooms = (rooms: readonly AdminRoom[]) =>
+  [...rooms].sort((a, b) => Number(!a.active) - Number(!b.active) || a.capacity - b.capacity || a.name.localeCompare(b.name));
 
-/** Removed spaces always sink to the bottom. */
-export function sortRooms(rooms: AdminRoom[], by: RoomSort) {
-  const key = (r: AdminRoom) => (by === "price" ? r.price_per_hour : by === "capacity" ? r.capacity : 0);
-  return [...rooms].sort((a, b) => Number(!a.active) - Number(!b.active) || key(a) - key(b) || a.name.localeCompare(b.name));
-}
+/** No photo of its own, so members see the stand-in. */
+export const hasStockPhoto = (room: Pick<AdminRoom, "image_url">) => !room.image_url || room.image_url === DEFAULT_ROOM_IMAGE;
 
-export function matchesRoom(room: AdminRoom, query: string) {
-  const q = query.trim().toLowerCase();
-  return !q || `${room.name} ${room.location ?? ""}`.toLowerCase().includes(q);
-}
+/** How each amenity reads in the middle of a sentence. */
+const IN_WORDS: Record<AmenityKey, string> = {
+  whiteboard: "a whiteboard",
+  tv: "a TV",
+  projector: "a projector",
+  ac: "air conditioning",
+  wifi: "WiFi",
+  video_conf: "video conferencing",
+  conf_phone: "a conference phone",
+  catering: "catering",
+  power: "power and data",
+  monitor: "a monitor",
+  daylight: "natural light",
+  quiet: "acoustic treatment",
+  standing: "standing height",
+  accessible: "step-free access",
+};
+const and = new Intl.ListFormat("en-AU", { type: "conjunction" });
 
-export function roomStatus(room: Pick<AdminRoom, "active" | "bookable">) {
-  if (!room.active) return { key: "removed", label: "Removed" } as const;
-  if (!room.bookable) return { key: "not_bookable", label: "Not bookable" } as const;
-  return { key: "live", label: "Bookable" } as const;
-}
+/** "a TV, video conferencing and a conference phone", in the catalogue's order. */
+export const amenityWords = (keys: readonly string[]) => and.format(cleanAmenities([...keys]).map((key) => IN_WORDS[key]));
 
-/** The first few amenity labels, in the catalogue's order, and how many more there are. */
-export function amenitySummary(keys: string[], limit = 4) {
-  const labels = ALL_AMENITIES.filter((a) => keys.includes(a.key)).map((a) => a.label);
-  return { shown: labels.slice(0, limit), more: Math.max(0, labels.length - limit) };
+/** What every room has, so the list can say it once. Means nothing for a single room. */
+export const sharedAmenities = (rooms: readonly Pick<AdminRoom, "amenities">[]): AmenityKey[] =>
+  rooms.length > 1 ? ALL_AMENITIES.map((a) => a.key).filter((key) => rooms.every((r) => r.amenities.includes(key))) : [];
+
+/** "5 rooms taking bookings, from $25 to $80 an hour." */
+export function roomsLine(rooms: readonly AdminRoom[]): string {
+  const open = rooms.filter(isOpen);
+  if (!open.length) return "No rooms are taking bookings.";
+  const prices = open.map((r) => r.price_per_hour);
+  const [low, high] = [Math.min(...prices), Math.max(...prices)].map(formatPrice);
+  return `${open.length} room${open.length === 1 ? "" : "s"} taking bookings, ${low === high ? `${low} an hour` : `from ${low} to ${high} an hour`}.`;
 }
 
 /** Only known amenity keys, once each, in the catalogue's order. */
@@ -92,11 +110,13 @@ export function parsePrice(raw: unknown): { value: number } | { error: string } 
   return { value };
 }
 
-/** What members will see once this price is saved. */
-export function pricePreview(price: number, room: Pick<AdminRoom, "price_per_hour" | "regular_price_per_hour">, setAsRegular: boolean) {
-  const regular = setAsRegular ? price : room.regular_price_per_hour ?? room.price_per_hour;
-  return { regular, drop: getPriceDropInfo(price, regular) };
-}
+/**
+ * What a room normally costs: the regular price while it's on offer, otherwise
+ * what it costs now. A regular price at or below today's is left over from an
+ * older price, and a drop measured from it would never show.
+ */
+export const normalPrice = (room: Pick<AdminRoom, "price_per_hour" | "regular_price_per_hour">) =>
+  getPriceDropInfo(room.price_per_hour, room.regular_price_per_hour)?.regularPrice ?? room.price_per_hour;
 
 export const formatPrice = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
