@@ -26,82 +26,48 @@
 
   /* paper & surfaces */
   --color-paper: #ffffff;
-  --color-mat: #f4f2f1;
+  --color-mat: #f3efed;
   --color-surface-0: #ffffff;
-  --color-surface-1: #faf8f7;
-  --color-surface-2: #f1eeec;
-  --color-surface-3: #e7e3e1;
-  --color-border-subtle: #ebe7e5;
-  --color-border: #e1dcd9;
-  --color-border-strong: #bcb4b0;
+  --color-surface-1: #ffffff;
+  --color-surface-2: #f5f1ef;
+  --color-surface-3: #ebe5e2;
+  --color-border-subtle: #efeae8;
+  --color-border: #e8e4e2;
+  --color-border-strong: #cfc6c2;
 
   /* ink */
-  --color-ink-900: #2a2626;
-  --color-ink-700: #463f3d;
-  --color-ink-600: #5a5250;
-  --color-ink-500: #726b68;
-  --color-ink-400: #8d8683;
-  --color-ink-300: #aaa3a0;
+  --color-ink-900: #1f1d1d;
+  --color-ink-700: #4b4240;
+  --color-ink-600: #5f5856;
+  --color-ink-500: #6f6a68;
+  --color-ink-400: #8d8480;
+  --color-ink-300: #b5aca8;
   --color-ink-200: #dcd7d4;
 
-  /* plan-native (sampled from the source drawing — do not drift) */
-  --color-zone-hotdesk-key: #aae6ee;
-  --color-zone-hotdesk-wash: #d0f1f6;
-  --color-zone-hotdesk-pod: #dbeef3;
-  --color-zone-lounge-key: #ccc1d9;
-  --color-zone-lounge-wash: #e8e3ee;
-  --color-plan-green: #00632d;
-  --color-plan-felt: #4d5d2c;
-  --color-plan-red: #c0504d;
+  /* the drawing: furniture and zones in the hub's warm neutrals, so availability is the only strong colour on it */
+  --color-zone-hotdesk-key: #f6ebe7;
+  --color-zone-hotdesk-wash: #f9f1ee;
+  --color-zone-hotdesk-pod: #f6efec;
+  --color-zone-lounge-key: #ecdfda;
+  --color-zone-lounge-wash: #f4ebe7;
+  --color-plan-green: #8fae8b;
+  --color-plan-felt: #a9bba0;
+  --color-plan-red: #b4161c;
 
   /* availability status */
-  --color-status-available: #0e8a6b;
-  --color-status-available-ink: #0b6e56;
-  --color-status-available-wash: #e2f1ed;
-  --color-status-partial: #c2740a;
+  --color-status-available: #2f7d52;
+  --color-status-available-ink: #276b45;
+  --color-status-available-wash: #e6f1ea;
+  --color-status-partial: #b9720f;
   --color-status-partial-ink: #8a5206;
-  --color-status-partial-wash: #f8eee2;
-  --color-status-full: #5b6670;
-  --color-status-full-ink: #3b444c;
-  --color-status-full-wash: #ebedee;
-  --color-status-mine: #2457c5;
-  --color-status-mine-ink: #1d47a3;
-  --color-status-mine-wash: #e5ebf8;
+  --color-status-partial-wash: #faeedd;
+  --color-status-full: #857b77;
+  --color-status-full-ink: #5a5250;
+  --color-status-full-wash: #efebe9;
+  --color-status-mine: #e31e24;
+  --color-status-mine-ink: #b4161c;
+  --color-status-mine-wash: #fdeced;
 
-  /* category accents — one OKLCH arc spanning the drawing's own cyan→violet */
-  --color-cat-desk: #02948c;
-  --color-cat-desk-ink: #02605a;
-  --color-cat-desk-wash: #d6f4f1;
-  --color-cat-workpoint: #039390;
-  --color-cat-workpoint-ink: #035f5d;
-  --color-cat-workpoint-wash: #d5f4f4;
-  --color-cat-collab_table: #04919e;
-  --color-cat-collab_table-ink: #045e67;
-  --color-cat-collab_table-wash: #d5f3f7;
-  --color-cat-team_bay: #04919e;
-  --color-cat-team_bay-ink: #045e67;
-  --color-cat-team_bay-wash: #d5f3f7;
-  --color-cat-lounge_pod: #058eaf;
-  --color-cat-lounge_pod-ink: #045c72;
-  --color-cat-lounge_pod-wash: #d7f2fc;
-  --color-cat-phone_booth: #058eaf;
-  --color-cat-phone_booth-ink: #045c72;
-  --color-cat-phone_booth-wash: #d7f2fc;
-  --color-cat-meeting_room: #2987c8;
-  --color-cat-meeting_room-ink: #015789;
-  --color-cat-meeting_room-wash: #deefff;
-  --color-cat-boardroom: #547ecd;
-  --color-cat-boardroom-ink: #2f508f;
-  --color-cat-boardroom-wash: #e3edff;
-  --color-cat-training_room: #6f76cc;
-  --color-cat-training_room-ink: #454a8e;
-  --color-cat-training_room-wash: #e8ecff;
-  --color-cat-private_office: #886ec4;
-  --color-cat-private_office-ink: #594388;
-  --color-cat-private_office-wash: #eee9fe;
-  --color-cat-amenity: #7b8187;
-  --color-cat-amenity-ink: #4e5358;
-  --color-cat-amenity-wash: #ebedef;
 
   /* brand & feedback */
   /* Inspire9 red. The standalone app shipped a teal accent; on the hub that read
@@ -111,17 +77,16 @@
   --color-brand-hover: #c41a1f;
   --color-brand-press: #a81619;
   --color-brand-wash: #fdeced;
-  --color-danger: #b3403d;
-  --color-danger-ink: #9b3330;
-  --color-danger-wash: #f7ecec;
+  --color-danger: #e31e24;
+  --color-danger-ink: #b4161c;
+  --color-danger-wash: #fdeced;
   --color-warn-ink: #7a4a05;
   --color-warn-wash: #f8eee2;
-  --color-focus: #1152d6;
+  --color-focus: #1f1d1d;
 
   /* type */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-  "Helvetica Neue", Arial, sans-serif;
-  --font-plan: Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-poppins), system-ui, sans-serif;
+  --font-plan: var(--font-poppins), system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Consolas,
   monospace;
 
@@ -160,7 +125,8 @@
   --wall-w: 12;
   --partition-w: 7;
   --glazing-w: 5;
-  --furniture-w: 2;
+  --furniture-w: 2.2;
+  --color-furniture: #cfc5c0;
   --swing-w: 1.6;
 
   color-scheme: light;
@@ -626,51 +592,165 @@
   }
 }
 
-/* Quiet architectural canvas; toolbar occupies its own row below the drawing. */
-.fp-root .fp-canvas { padding: 22px 20px 12px; background-image: radial-gradient(#a39a9635 .7px, transparent .7px); background-size: 16px 16px; }
-.fp-root .fp-map-toolbar { background: var(--color-surface-0); border-top: 1px solid var(--color-border-subtle); }
-.fp-root .fp-label { display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.fp-root .fp-label-card { display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; padding: 4px 7px; border: 1px solid transparent; border-radius: 5px; background: color-mix(in srgb, var(--color-paper) 91%, transparent); }
-.fp-root .fp-label-card-active { background: var(--color-paper); border-color: var(--color-border-strong); box-shadow: 0 2px 6px #2a1f1f16; }
-.fp-root .fp-label-name { display: block; font-size: 11px; font-weight: 600; line-height: 14px; overflow: hidden; text-overflow: ellipsis; }
-.fp-root .fp-label-glyph { margin-right: 4px; font-size: 9px; }
-.fp-root .fp-label-sub { display: block; line-height: 15px; overflow: hidden; text-overflow: ellipsis; }
-.fp-root .fp-label-code { font-size: 10px; line-height: 13px; font-weight: 400; }
-.fp-root .fp-label-banner { font-size: 9px; font-weight: 500; letter-spacing: .09em; }
-.fp-root .fp-label-amenity { font-size: 9px; line-height: 16px; letter-spacing: .03em; }
-.fp-root .fp-legend { position: relative; overflow: visible; width: 165px; }
-.fp-root .fp-legend > button { min-height: 36px; }
-.fp-root .fp-map-toolbar .fp-legend:has(ul) { position: absolute; bottom: 0; background: var(--color-surface-0); box-shadow: var(--shadow-e3); }
-.fp-root .fp-outline-closed { stroke-opacity: .3; stroke-width: .7; }
-.fp-root .fp-status-available { fill-opacity: .08; }
-.fp-root .fp-outline-available { stroke-opacity: .6; stroke-width: .8; }
-.fp-root .fp-space[data-selected="true"] .fp-outline { stroke-opacity: 1; }
-.fp-root .fp-zoom-controls button { width: 36px; height: 36px; }
 .fp-root .fp-time-rail { container-type: inline-size; }
 @container (max-width: 480px) {
-  .fp-root .fp-time-rail { display: grid; grid-template-columns: auto minmax(0, 1fr); height: 84px; column-gap: 12px; row-gap: 0; }
+  .fp-root .fp-time-rail { display: grid; grid-template-columns: auto minmax(0, 1fr); height: 116px; padding-block: 12px 8px; column-gap: 12px; row-gap: 4px; }
   .fp-root .fp-time-rail > button { grid-column: 1; grid-row: 1; }
   .fp-root .fp-time-track { grid-column: 1 / -1; grid-row: 2; width: 100%; padding-top: 0; }
   .fp-root .fp-time-summary { grid-column: 2; grid-row: 1; justify-content: space-between; }
   .fp-root .fp-time-summary > span:first-child { min-width: 0; text-align: left; }
   .fp-root .fp-time-summary > span:nth-child(2) { display: inline-block; min-width: 0; }
-  .fp-root .fp-booking-sheet { top: 84px; }
+  .fp-root .fp-booking-sheet { top: 116px; }
 }
+
+/* ── Restyle ──────────────────────────────────────────────────────────────────
+   The building sits on a quiet ground. What you can book is the only strong
+   colour on it: green is free, amber partly, grey taken, red yours. Everything
+   else (offices, bays, fixtures) is drawn, but never shouts. */
+.fp-root .fp-canvas { padding: 26px 24px 14px; }
+.fp-root .fp-slab { filter: drop-shadow(0 10px 26px #2a1f1f1c); }
+.fp-root .fp-ground { stroke: none; }
+.fp-root .fp-ground-rooms { fill: #f7f3f1; }
+.fp-root .fp-ground-offices { fill: #f8f4f2; }
+.fp-root .fp-ground-desks { fill: none; }
+.fp-root .fp-ground-facilities { fill: #faf7f6; }
+.fp-root :is(.fp-furniture, .fp-seat, .fp-seat-hotdesk, .fp-seat-lounge, .fp-lounge), .fp-root :is(.fp-seat-hotdesk, .fp-seat-lounge, .fp-lounge) :is(rect, path), .fp-root .fp-pool-frame { stroke: var(--color-furniture); }
+.fp-root .fp-furniture line, .fp-root :is(.fp-door-leaf, .fp-door-arc) { stroke: var(--color-furniture); }
+.fp-root .fp-glyph { stroke: var(--color-ink-300); }
+.fp-root .fp-pool-pocket { fill: var(--color-ink-400); }
+.fp-root .fp-plant { opacity: .75; }
+.fp-root .fp-wall-perimeter, .fp-root .fp-column { stroke-linecap: round; }
+.fp-root .fp-annotation { font-weight: 500; letter-spacing: 0; text-transform: none; }
+.fp-root .fp-annotation-alert { opacity: .8; }
+
+.fp-root .fp-status { transition: fill-opacity .15s ease-out; }
+.fp-root .fp-status-available { fill-opacity: .34; }
+.fp-root .fp-status-available[data-hovered="true"] { fill-opacity: .48; }
+.fp-root .fp-status-available[data-selected="true"] { fill-opacity: .55; }
+.fp-root .fp-status-partial { fill-opacity: .2; }
+.fp-root .fp-status-booked { fill-opacity: .14; }
+.fp-root .fp-status-mine { fill-opacity: .92; }
+.fp-root .fp-status-mine:is([data-hovered="true"], [data-selected="true"]) { fill-opacity: 1; }
+.fp-root .fp-outline-available { stroke-width: 1.5; }
+.fp-root .fp-outline-closed, .fp-root .fp-outline-unknown { stroke: none; }
+.fp-root .fp-space[data-hovered="true"] .fp-outline-closed { stroke: var(--color-ink-300); stroke-dasharray: none; stroke-opacity: 1; stroke-width: 1.5; }
+.fp-root .fp-space[data-hovered="true"] .fp-outline { stroke-width: 2; }
+.fp-root .fp-space[data-selected="true"] .fp-outline { stroke: var(--color-ink-900); stroke-dasharray: none; stroke-opacity: 1; stroke-width: 2.5; }
+.fp-root .fp-mine-inner { stroke: none; }
+
+/* Labels keep their size as you zoom. A tag for what you can book, plain words for the rest. */
+.fp-root .fp-label { display: flex; align-items: center; justify-content: center; }
+.fp-root .fp-label-card { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; overflow: hidden; }
+.fp-root .fp-label-card[data-sale] { padding: 0 9px; border-radius: 13px; background: var(--color-paper); box-shadow: 0 1px 2px #2a1f1f1f, 0 4px 12px -4px #2a1f1f33; }
+.fp-root .fp-label-card[data-active] { padding: 0 11px; border-radius: 13px; background: var(--color-paper); box-shadow: 0 2px 4px #2a1f1f1f, 0 10px 24px -8px #2a1f1f66; }
+.fp-root .fp-label-card[data-picked] { background: var(--color-ink-900); }
+.fp-root .fp-label-name { display: block; max-width: 100%; overflow: hidden; font-size: 11.5px; font-weight: 500; line-height: 16px; letter-spacing: -.005em; text-overflow: ellipsis; color: var(--color-ink-500); }
+.fp-root .fp-label-card:is([data-sale], [data-active]) .fp-label-name { font-size: 12.5px; font-weight: 600; color: var(--color-ink-900); }
+.fp-root .fp-label-glyph { margin-right: 5px; font-size: 10px; }
+.fp-root .fp-label-sub { display: block; max-width: 100%; overflow: hidden; font-size: 11.5px; line-height: 15px; text-overflow: ellipsis; color: var(--color-ink-500); }
+.fp-root .fp-label-card[data-picked] :is(.fp-label-name, .fp-label-sub) { color: var(--color-paper); }
+.fp-root .fp-label-card[data-picked] .fp-label-glyph { color: inherit !important; }
+.fp-root .fp-label-banner, .fp-root .fp-label-amenity { font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: 0; text-transform: none; color: var(--color-ink-500); }
+/* Plain words are legible over furniture and plants without a box. */
+.fp-root :is(.fp-label-banner, .fp-label-amenity, .fp-label-card:not([data-sale], [data-active]) .fp-label-name) { text-shadow: 0 0 3px var(--color-paper), 0 0 3px var(--color-paper), 0 0 5px var(--color-paper), 0 0 5px var(--color-paper); }
+
+/* The bars and panels */
+.fp-root .eyebrow { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--color-ink-500); }
+.fp-root .fp-map-toolbar { border-top: 1px solid var(--color-border-subtle); background: var(--color-surface-0); }
+.fp-root .fp-legend { display: flex; flex-wrap: wrap; gap: 4px; }
+.fp-root .fp-legend button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 11px; border-radius: 10px; color: var(--color-ink-700); font-size: 13px; cursor: pointer; transition: background .15s; }
+.fp-root .fp-legend button:hover { background: var(--color-surface-2); }
+.fp-root .fp-legend button[aria-pressed="false"] { color: var(--color-ink-400); text-decoration: line-through; }
+.fp-root .fp-legend b { color: var(--color-ink-500); font-weight: 400; font-variant-numeric: tabular-nums; }
+.fp-root .fp-zoom-controls button { width: 38px; height: 38px; cursor: pointer; }
+.fp-root .fp-swatch { flex-shrink: 0; border-radius: 4px; }
+.fp-root .fp-photo { position: relative; height: 158px; flex-shrink: 0; overflow: hidden; background: var(--color-surface-2); }
+.fp-root .fp-photo-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #ffffffeb; color: #1f1d1d; box-shadow: 0 2px 8px #0000002e; cursor: pointer; }
+.fp-root .fp-photo-close:hover { background: #fff; }
+.fp-root .fp-price { display: flex; align-items: baseline; gap: 7px; color: var(--color-ink-500); font-size: 14px; }
+.fp-root .fp-price b { color: var(--color-ink-900); font-size: 24px; font-weight: 500; letter-spacing: -.03em; }
+
+/* ── The schedule: a soft track per space with its bookings sitting on it. No grid, and the only strong colour is what's yours. ── */
+.fp-root .fp-sched { container: sched / inline-size; height: 100%; overflow-y: auto; background: var(--color-surface-0); }
+.fp-root .fp-sched-hours { position: sticky; z-index: 5; top: 0; padding: 16px 28px 10px 258px; background: var(--color-surface-0); }
+.fp-root .fp-sched-hours > div { position: relative; height: 28px; }
+.fp-root .fp-sched-hours span { position: absolute; top: 4px; color: var(--color-ink-500); font-size: 13px; font-variant-numeric: tabular-nums; transform: translateX(-50%); }
+.fp-root .fp-sched-hours span[data-edge="start"] { transform: none; }
+.fp-root .fp-sched-hours span[data-edge="end"] { transform: translateX(-100%); }
+.fp-root .fp-sched-hours b { position: absolute; top: 0; padding: 0 12px; border-radius: 14px; background: var(--color-ink-900); box-shadow: 0 0 0 6px var(--color-surface-0); color: var(--color-paper); font-size: 13px; font-weight: 500; line-height: 28px; white-space: nowrap; transform: translateX(-50%); }
+.fp-root .fp-sched ul { padding: 0 12px 16px; }
+.fp-root .fp-sched li { display: grid; grid-template-columns: 230px minmax(0, 1fr); align-items: center; gap: 0 16px; padding: 9px 16px 9px 0; border-radius: 18px; transition: background .15s; }
+.fp-root .fp-sched li[data-picked] { background: var(--color-surface-2); }
+.fp-root .fp-sched-room { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 14px; padding-left: 10px; text-align: left; cursor: pointer; }
+.fp-root .fp-sched-photo { position: relative; display: block; width: 56px; height: 50px; overflow: hidden; border-radius: 12px; background: var(--color-surface-2); }
+.fp-root .fp-sched-room strong { display: block; overflow: hidden; color: var(--color-ink-900); font-size: 15px; font-weight: 500; letter-spacing: -.015em; text-overflow: ellipsis; white-space: nowrap; }
+.fp-root .fp-sched-room small { display: block; overflow: hidden; margin-top: 1px; color: var(--color-ink-500); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.fp-root .fp-sched-room small[data-status="available"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--color-status-available); vertical-align: 1px; }
+.fp-root .fp-sched-room small[data-status="mine"] { color: var(--color-status-mine-ink); }
+
+.fp-root .fp-sched-line { position: relative; height: 54px; }
+.fp-root .fp-sched-line > * { position: absolute; inset-block: 0; }
+.fp-root .fp-sched-track { border-radius: 16px; background: var(--color-surface-2); }
+.fp-root .fp-sched-track:not([data-known]) { opacity: .5; }
+.fp-root .fp-sched-past { border-radius: 16px 0 0 16px; background: color-mix(in srgb, var(--color-surface-0) 62%, transparent); }
+.fp-root .fp-sched li[data-picked] .fp-sched-track { background: var(--color-surface-3); }
+.fp-root .fp-sched-pick { border-radius: 16px; cursor: pointer; }
+.fp-root .fp-sched-block { container-type: inline-size; display: flex; align-items: center; border: solid transparent; border-width: 5px 3px; border-radius: 16px; background: var(--fp-sched-taken, #d9d0cc) padding-box; color: var(--color-ink-700); pointer-events: none; }
+.fp-root .fp-sched-block[data-mine] { background: var(--color-status-mine) padding-box; color: #fff; }
+.fp-root .fp-sched-block > span { min-width: 0; padding: 0 12px; line-height: 1.3; white-space: nowrap; }
+.fp-root .fp-sched-block b { display: block; font-size: 13px; font-weight: 500; }
+.fp-root .fp-sched-block small { display: block; font-size: 12px; opacity: .85; }
+@container (max-width: 112px) { .fp-root .fp-sched-block small { display: none; } }
+@container (max-width: 40px) { .fp-root .fp-sched-aim span { display: none; } }
+@container (max-width: 66px) { .fp-root .fp-sched-block > span { display: none; } }
+/* The time being looked at: a gap of light on every track it's free on, dark on the room that's open. */
+.fp-root .fp-sched-slot { border: solid transparent; border-width: 5px 3px; border-radius: 16px; background: var(--color-surface-0) padding-box; pointer-events: none; }
+.fp-root .fp-sched-slot[data-picked] { background: var(--color-ink-900) padding-box; }
+.fp-root .fp-sched-aim { container-type: inline-size; display: grid; place-items: center; border: solid transparent; border-width: 5px 3px; border-radius: 16px; background: var(--color-ink-700) padding-box; color: var(--color-paper); font-size: 13px; font-weight: 500; pointer-events: none; }
+.fp-root .fp-sched-aim span { white-space: nowrap; }
+.fp-root .fp-sched-shut { color: var(--color-ink-500); }
+
+@container sched (max-width: 760px) {
+  .fp-root .fp-sched-hours { padding-left: 214px; }
+  .fp-root .fp-sched li { grid-template-columns: 186px minmax(0, 1fr); }
+  .fp-root .fp-sched-room { grid-template-columns: 44px minmax(0, 1fr); gap: 11px; }
+  .fp-root .fp-sched-photo { width: 44px; height: 44px; }
+  .fp-root .fp-sched-hours span[data-spare] { display: none; }
+}
+/* The list button floats over the bottom on small maps; the last track scrolls clear of it. */
+@container sched (max-width: 819px) { .fp-root .fp-sched ul { padding-bottom: 72px !important; } }
+/* Narrow: the name goes above its track, so the day still fits without scrolling sideways. */
+@container sched (max-width: 620px) {
+  .fp-root .fp-sched-hours { padding: 14px 18px 8px; }
+  .fp-root .fp-sched-hours span[data-near] { display: none; }
+  .fp-root .fp-sched ul { padding: 0 8px 14px; }
+  .fp-root .fp-sched li { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 10px 14px; }
+  .fp-root .fp-sched-room { padding-left: 0; }
+}
+/* ── end of the schedule ── */
 
 /* The map follows the member theme without changing the page's global tokens. */
 .dark .fp-root {
   color-scheme: dark;
-  --color-paper: #242121; --color-mat: #1a1818;
-  --color-surface-0: #201e1e; --color-surface-1: #232121; --color-surface-2: #2e2a29; --color-surface-3: #3b3736;
-  --color-border-subtle: #352f2f; --color-border: #443d3c; --color-border-strong: #7b726f;
-  --color-ink-900: #ede8e6; --color-ink-700: #d2cbc8; --color-ink-600: #bfb7b4; --color-ink-500: #aaa29f; --color-ink-400: #948c89; --color-ink-300: #675f5c; --color-ink-200: #443d3c;
-  --color-status-available: #74b193; --color-status-available-ink: #9ccdb1; --color-status-available-wash: #2d4335;
-  --color-status-partial: #caa15d; --color-status-partial-ink: #e4bd7e; --color-status-partial-wash: #493c27;
-  --color-status-full: #a8a19e; --color-status-full-ink: #cdc7c4; --color-status-full-wash: #3b3736;
-  --color-status-mine: #8eacdf; --color-status-mine-ink: #b4c9ed; --color-status-mine-wash: #303e50;
-  --color-zone-hotdesk-key: #4d6f77; --color-zone-hotdesk-pod: #2e4c54; --color-zone-lounge-key: #6b6574;
-  --color-brand: #e86062; --color-brand-hover: #e34c50; --color-brand-wash: #4a2e2f;
-  --color-danger-ink: #f3a29c; --color-danger-wash: #482f2b; --color-warn-ink: #e4bd7e; --color-warn-wash: #443b27;
-  --color-plan-green: #83a573; --color-plan-red: #cf9287;
+  --color-paper: #252221; --color-mat: #171514;
+  --color-surface-0: #252221; --color-surface-1: #252221; --color-surface-2: #35312f; --color-surface-3: #403a38;
+  --color-border-subtle: #332e2c; --color-border: #383331; --color-border-strong: #5c5451;
+  --color-ink-900: #f3efed; --color-ink-700: #c9c1bd; --color-ink-600: #bcb3af; --color-ink-500: #aea6a2; --color-ink-400: #918885; --color-ink-300: #6b625f; --color-ink-200: #4a4442;
+  --color-status-available: #6fcf97; --color-status-available-ink: #6fcf97; --color-status-available-wash: #2b3d32;
+  --color-status-partial: #e3a54a; --color-status-partial-ink: #e3a54a; --color-status-partial-wash: #453823;
+  --color-status-full: #a39a96; --color-status-full-ink: #c9c1bd; --color-status-full-wash: #38332f;
+  --color-status-mine: #e5383d; --color-status-mine-ink: #ff8b8d; --color-status-mine-wash: #482a2b;
+  --color-zone-hotdesk-key: #38322f; --color-zone-hotdesk-pod: #2d2927; --color-zone-lounge-key: #433b37; --color-furniture: #544b48;
+  --color-brand: #e31e24; --color-brand-hover: #c41a1f; --color-brand-wash: #482a2b;
+  --color-danger: #ff6c6f; --color-danger-ink: #ff9a9c; --color-danger-wash: #482a2b; --color-warn-ink: #e3a54a; --color-warn-wash: #453823; --color-focus: #f3efed;
+  --color-plan-green: #5d7a5e; --color-plan-felt: #4d5c49; --color-plan-red: #ff8b8d;
 }
+.dark .fp-root :is(.fp-ground-rooms, .fp-ground-offices) { fill: #2c2826; }
+.dark .fp-root .fp-ground-facilities { fill: #292523; }
+.dark .fp-root .fp-sched { --fp-sched-taken: #57504c; }
+.dark .fp-root .fp-slab { filter: none; }
+.dark .fp-root .fp-focus-ring-inner { stroke: #171514; }
+.dark .fp-root .fp-label-card:is([data-sale], [data-active]) { background: #403a38; box-shadow: 0 6px 16px -6px #000; }
+.dark .fp-root .fp-label-card[data-picked] { background: #f3efed; }
 @media (max-width: 767px) { .fp-root .fp-canvas { padding: 12px 5px; } }
+

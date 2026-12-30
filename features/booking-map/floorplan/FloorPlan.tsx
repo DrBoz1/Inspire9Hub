@@ -173,7 +173,7 @@ export function FloorPlan({
   );
 
   // Furniture fades in between fit-to-view and ~1.3× (§5.3).
-  const furnitureOpacity = Math.max(0.38, Math.min(0.85, 0.38 + (k - 1) * 0.65));
+  const furnitureOpacity = Math.max(0.75, Math.min(1, 0.75 + (k - 1) * 0.4));
 
   return (
     <div
@@ -208,7 +208,7 @@ export function FloorPlan({
           >
             <path
               d="M-1,1 l2,-2 M0,6 l6,-6 M5,7 l2,-2"
-              stroke="var(--color-status-partial)" strokeWidth={1} strokeOpacity={0.45}
+              stroke="var(--color-status-partial)" strokeWidth={1} strokeOpacity={0.34}
             />
           </pattern>
           <pattern
@@ -217,13 +217,18 @@ export function FloorPlan({
           >
             <path
               d="M-1,1 l2,-2 M0,6 l6,-6 M5,7 l2,-2 M-1,5 l2,2 M0,0 l6,6 M5,-1 l2,2"
-              stroke="var(--color-status-full)" strokeWidth={1} strokeOpacity={0.4}
+              stroke="var(--color-status-full)" strokeWidth={1} strokeOpacity={0.24}
             />
           </pattern>
         </defs>
 
         <g transform={`translate(${transform.x} ${transform.y}) scale(${k})`}>
           <PlanBase />
+
+          {/* What each part of the floor is, as a quiet tint: rooms, offices, desks, facilities. */}
+          <g aria-hidden="true">
+            {spaces.map((s) => <path key={`gr-${s.id}`} className={`fp-ground fp-ground-${s.group}`} d={pathFor(s.shape)} />)}
+          </g>
 
           {/* ── #status: availability wash, UNDER the ink ─────────────────── */}
           <g>

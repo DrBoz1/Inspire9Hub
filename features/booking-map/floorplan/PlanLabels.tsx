@@ -6,7 +6,7 @@ import type { Box, Transform } from './usePanZoom';
 import { keepLabelInView, labelsOverlap, type LabelBox } from './label-layout';
 
 export const STATUS_GLYPH: Record<Availability, string> = {
-  available: '●', partial: '◐', booked: '×', mine: '✓', closed: '', unknown: '?',
+  available: '●', partial: '◐', booked: '×', mine: '✓', closed: '', unknown: '○',
 };
 const STATUS_COLOR: Record<Availability, string> = {
   available: 'var(--color-status-available-ink)', partial: 'var(--color-status-partial-ink)',
@@ -31,7 +31,9 @@ interface Props {
 
 // A deliberately roomy estimate. The rendered box uses this exact width and
 // truncates unusually wide names, so visual bounds and collision bounds agree.
-const textWidth = (text: string, px = 12) => Math.ceil(text.length * px * .66);
+const textWidth = (text: string, px = 12.5) => Math.ceil(text.length * px * .66);
+/** "Elbow Room" is still Elbow when there's no space for the rest. */
+const shortName = (name: string) => name.replace(/\s+room$/i, '') || name;
 
 export function PlanLabels({ spaces, status, visible, selectedId, hoveredId, subline, transform, renderScale, viewBox, size }: Props) {
   const nodes = useMemo(() => {
@@ -45,12 +47,14 @@ export function PlanLabels({ spaces, status, visible, selectedId, hoveredId, sub
     const unit = k * renderScale;
     const placed: Placed[] = [];
     const push = (item: Placed, force = false) => {
-      if (item.left < 0 || item.top < 0 || item.left > size.w || item.top > size.h) return;
+      if (item.left < 0 || item.top < 0 || item.left > size.w || item.top > size.h) return false;
       const candidate = force ? { ...item, ...keepLabelInView(item, size.w, size.h) } : item;
-      if (!force && (candidate.left - candidate.w / 2 < 4 || candidate.left + candidate.w / 2 > size.w - 4 || candidate.top - candidate.h / 2 < 4 || candidate.top + candidate.h / 2 > size.h - 4)) return;
-      if (!placed.some(other => labelsOverlap(other, candidate))) placed.push(candidate);
+      if (!force && (candidate.left - candidate.w / 2 < 4 || candidate.left + candidate.w / 2 > size.w - 4 || candidate.top - candidate.h / 2 < 4 || candidate.top + candidate.h / 2 > size.h - 4)) return false;
+      if (placed.some(other => labelsOverlap(other, candidate, 3))) return false;
+      placed.push(candidate);
+      return true;
     };
-    const rank = (s: Space) => s.id === selectedId ? 3 : s.id === hoveredId ? 2 : s.bookable || s.unlinked ? 1 : 0;
+    const rank = (s: Space) => s.id === selectedId ? 3 : s.id === hoveredId ? 2 : s.bookable && s.group === 'rooms' ? 1.5 : s.bookable || s.unlinked ? 1 : 0;
     const priority = spaces.filter(s => visible.has(s.id)).sort((a, b) => {
       const aBox = bbox(a.shape), bBox = bbox(b.shape);
       return rank(b) - rank(a) || bBox.w * bBox.h - aBox.w * aBox.h;
@@ -63,44 +67,50 @@ export function PlanLabels({ spaces, status, visible, selectedId, hoveredId, sub
       const position = point(cx, cy);
       const width = b.w * unit, height = b.h * unit;
       const forced = s.id === selectedId || s.id === hoveredId;
-      if (s.label === 'none' && !forced) continue;
+      if ((s.label === 'none' || (s.kind === 'lounge_pod' && !s.bookable)) && !forced) continue;
       const isSpace = s.bookable || s.unlinked;
       if (!isSpace) {
         const name = SHORT_NAME[s.id] ?? s.name;
-        const w = textWidth(name, 10) + 12;
+        const w = textWidth(name, 11) + 10;
         if (!forced && (height < 22 || w > width)) continue;
         push({ key: s.id, ...position, w, h: 20, node: <span className="fp-label-amenity">{name}</span> }, forced);
         continue;
       }
       if (!forced && s.label === 'code' && (s.kind === 'desk' || s.kind === 'collab_table') && unit < .75) continue;
-      let name = s.name;
-      if (!forced && textWidth(name) + 24 > width) name = SHORT_NAME[s.id] ?? s.code;
-      if (!forced && textWidth(name) + 24 > width) name = s.code;
-      const showGlyph = name !== s.code;
-      if (!forced && (textWidth(name) + (showGlyph ? 32 : 20) > width || height < 25)) continue;
       const st = status.get(s.id) ?? 'unknown';
-      const detail = forced ? subline.get(s.id) : unit > .75 && height > 62 ? `${s.capacity} ${s.capacity === 1 ? 'person' : 'people'}` : undefined;
-      const code = forced && name !== s.code ? s.code : undefined;
-      const w = Math.min(forced ? 250 : width - 6, Math.max(textWidth(name) + (showGlyph ? 26 : 14), detail ? textWidth(detail, 11) + 18 : 0));
-      const h = 24 + (detail ? 15 : 0) + (code ? 13 : 0);
-      push({ key: s.id, ...position, w, h,
-        node: <span className={`fp-label-card${forced ? ' fp-label-card-active' : ''}`}>
+      // A room you can book always goes by its name, even where the tag is wider than the room.
+      const room = s.bookable && s.group === 'rooms';
+      let name = s.name;
+      const picked = s.id === selectedId;
+      if ((!forced || (picked && room)) && textWidth(name) + 34 > width) name = room ? shortName(s.name) : SHORT_NAME[s.id] ?? s.code;
+      if (!forced && !room && textWidth(name) + 24 > width) name = s.code;
+      const showGlyph = s.bookable;
+      if (!forced && !room && (textWidth(name) + (showGlyph ? 32 : 12) > width || height < 20)) continue;
+      const line = subline.get(s.id);
+      const detail = forced && !picked ? line : room && line && height > 58 && textWidth(line, 11.5) < width + 10 ? line : undefined;
+      const w = Math.min(forced ? 260 : room ? 220 : width - 6, Math.max(textWidth(name) + (showGlyph ? 32 : 14), detail ? textWidth(detail, 11.5) + 24 : 0));
+      const h = 26 + (detail ? 16 : 0);
+      const tag = <span className="fp-label-card" data-sale={s.bookable || undefined} data-status={st} data-active={forced || undefined} data-picked={s.id === selectedId || undefined}>
           <span className="fp-label-name">{showGlyph && <span style={{ color: STATUS_COLOR[st] }} className="fp-label-glyph">{STATUS_GLYPH[st]}</span>}{name}</span>
           {detail && <span className="fp-label-sub">{detail}</span>}
-          {code && <span className="fp-label-sub fp-label-code">{code}</span>}
-        </span>,
-      }, forced);
+        </span>;
+      // Neighbouring rooms can be narrower than their tags. Rather than drop one, it sits just below or above its room.
+      const away = height / 2 + h / 2 + 3;
+      const beside = [away, -away, away + 14, -away - 14];
+      for (const dy of !room ? [0] : forced && w > width ? [...beside, 0] : [0, ...beside]) {
+        if (push({ key: s.id, left: position.left, top: position.top + dy, w, h, node: tag }, forced || room)) break;
+      }
     }
 
     const banners: Array<[number, number, string]> = [
-      [866, 260, 'NORTH HOT DESKS'], [1594, 727, 'LOUNGE PODS'], [350, 588, 'TEAM WORK BAYS'],
+      [866, 260, 'North hot desks'], [1594, 727, 'Lounge pods'], [350, 588, 'Team bays'],
     ];
     if (unit >= .25) {
-      for (const [x, y, name] of banners) push({ key: name, ...point(x, y), w: textWidth(name, 10) + 16, h: 18, node: <span className="fp-label-banner">{name}</span> });
-      push({ key: 'phone-booths', ...point(940, 346), w: 108, h: 18, node: <span className="fp-label-banner">PHONE BOOTHS</span> });
+      for (const [x, y, name] of banners) push({ key: name, ...point(x, y), w: textWidth(name, 11) + 16, h: 18, node: <span className="fp-label-banner">{name}</span> });
+      push({ key: 'phone-booths', ...point(940, 346), w: 108, h: 18, node: <span className="fp-label-banner">Phone booths</span> });
     }
     if (unit < .75) DESK_BANK_ORIGINS.forEach(([x], i) => {
-      push({ key: `bank-${i}`, ...point(x + DESK_W, 1118), w: 48, h: 18, node: <span className="fp-label-banner">BANK {'ABCDEF'[i]}</span> });
+      push({ key: `bank-${i}`, ...point(x + DESK_W, 1118), w: 56, h: 18, node: <span className="fp-label-banner">Bank {'ABCDEF'[i]}</span> });
     });
     return placed;
   }, [spaces, status, visible, selectedId, hoveredId, subline, transform, renderScale, viewBox, size]);

@@ -424,7 +424,7 @@ export default function App({ workspaces, memberName, roomsError, openSpace = nu
     <div
       ref={rootRef}
       data-map-root
-      className="@container relative flex h-full w-full flex-col overflow-hidden bg-white dark:bg-slate-900"
+      className="@container relative flex h-full w-full flex-col overflow-hidden bg-(--hub-paper)"
     >
       {width !== null && (<>
       <TopBar
@@ -456,7 +456,7 @@ export default function App({ workspaces, memberName, roomsError, openSpace = nu
               <span className="tnum font-semibold" style={{ color: 'var(--color-status-available-ink)' }}>
                 {counts.available}
               </span>{' '}
-              available
+              free
             </>
           )
         }
@@ -540,7 +540,7 @@ export default function App({ workspaces, memberName, roomsError, openSpace = nu
                     cameraRef={cameraRef}
                   />
                 </div>
-                {compact && !selected && <p className="fp-map-hint pointer-events-none absolute inset-x-0 bottom-5 text-center text-[11px]" style={{ color: 'var(--color-ink-500)' }}>Pinch to zoom · Tap a space to explore</p>}
+                {compact && !selected && <p className="fp-map-hint pointer-events-none absolute inset-x-0 bottom-3 text-center text-[12.5px]" style={{ color: 'var(--color-ink-500)' }}>Pinch to zoom · Tap a space to explore</p>}
               </div>
 
               <div className="fp-map-toolbar pointer-events-none absolute inset-x-0 bottom-0 h-14">
@@ -548,14 +548,14 @@ export default function App({ workspaces, memberName, roomsError, openSpace = nu
                   {/* Only float the legend when the sidebar isn't carrying it --
                       otherwise it sits on top of the drawing and collides with it. */}
                   <div
-                    className={`pointer-events-auto absolute bottom-2 left-3 ${
+                    className={`pointer-events-auto absolute bottom-2 left-4 ${
                       layout.floatLegend ? '' : 'hidden'
                     }`}
                   >
                     {legendEl}
                   </div>
                   <div
-                    className="fp-zoom-controls pointer-events-auto absolute bottom-2 right-3 flex overflow-hidden rounded-lg border"
+                    className="fp-zoom-controls pointer-events-auto absolute bottom-2 right-4 flex overflow-hidden rounded-xl border"
                     style={{
                       background: 'var(--color-surface-0)',
                       borderColor: 'var(--color-border)',
@@ -656,8 +656,8 @@ export default function App({ workspaces, memberName, roomsError, openSpace = nu
       {compact && (
         <button
           onClick={() => setListOpen(true)}
-          className="absolute bottom-4 left-4 z-30 flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-white"
-          style={{ background: 'var(--color-brand)', boxShadow: 'var(--shadow-e3)' }}
+          className="absolute bottom-2 left-4 z-30 flex h-10 cursor-pointer items-center gap-2 rounded-[10px] px-4 text-[14px] font-medium text-white"
+          style={{ background: 'var(--color-brand)' }}
         >
           <List size={16} aria-hidden />
           {matching.filter((s) => s.bookable).length} spaces
