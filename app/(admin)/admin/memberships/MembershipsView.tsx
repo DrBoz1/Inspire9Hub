@@ -10,6 +10,7 @@ import type { MembershipsData } from "./memberships-data";
 import { MoneyCard } from "./MoneyCard";
 import { PlanList } from "./PlanList";
 import { SyncPlansButton } from "./SyncPlansButton";
+import { WorthACall } from "./WorthACall";
 
 export function MembershipsView({ data, loadDetails = getMemberDetails }: { data: MembershipsData; loadDetails?: typeof getMemberDetails }) {
   const { plans, subscribers } = data;
@@ -40,6 +41,7 @@ export function MembershipsView({ data, loadDetails = getMemberDetails }: { data
       ) : (
         <>
           {(plans.length > 0 || subscribers.length > 0) && <MoneyCard plans={plans} subscribers={subscribers} now={now} />}
+          <WorthACall plans={plans} subscribers={subscribers} now={now} onOpen={open} />
           <PlanList plans={plans} subscribers={subscribers} now={now} onOpen={open} />
           <MemberPanel
             member={subscribers.find((s) => s.member.id === openId)?.member ?? null}
