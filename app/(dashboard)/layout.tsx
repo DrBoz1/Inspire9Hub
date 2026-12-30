@@ -1,6 +1,7 @@
 import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -25,9 +26,12 @@ export default async function DashboardLayout({
     .eq("id", user.id)
     .single();
 
+  // The sidebar saves whether it's collapsed; read here so a reload opens it the way it was left.
+  const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
+
   return (
     <TooltipProvider>
-      <SidebarProvider style={{ "--sidebar-width": "15rem", "--sidebar-width-icon": "3.5rem" } as React.CSSProperties}>
+      <SidebarProvider defaultOpen={sidebarOpen} style={{ "--sidebar-width": "15rem", "--sidebar-width-icon": "3.5rem" } as React.CSSProperties}>
         <div className="hub-shell">
           <AppSidebar userProfile={profile} />
           <SidebarInset className="hub-inset">
