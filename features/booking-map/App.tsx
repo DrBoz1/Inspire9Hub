@@ -35,6 +35,8 @@ export interface MapProps {
   memberName: string;
   /** Set when the rooms themselves couldn't be loaded. */
   roomsError: string | null;
+  /** A space to open on, by its place on the plan: how the overview links to a room. Ignored if it isn't one of theirs. */
+  openSpace?: string | null;
 }
 
 /** A one-line strip under the time rail: something the member should know. */
@@ -99,7 +101,7 @@ function defaultWindow(date: string): [number, number] {
   return [from, Math.min(from + 60, close)];
 }
 
-export default function App({ workspaces, memberName, roomsError }: MapProps) {
+export default function App({ workspaces, memberName, roomsError, openSpace = null }: MapProps) {
   const [date, setDate] = useState(initialDate);
   const [[from, to], setWindow] = useState<[number, number]>(() => defaultWindow(initialDate()));
   const [view, setView] = useState<ViewMode>('map');
@@ -112,7 +114,7 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
   }, []);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [hiddenStatuses, setHiddenStatuses] = useState<Availability[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => (workspaces.some((w) => w.floorplan_id === openSpace && w.active !== false) ? openSpace : null));
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [justBooked, setJustBooked] = useState<Booking | null>(null);
   const [listOpen, setListOpen] = useState(false);
