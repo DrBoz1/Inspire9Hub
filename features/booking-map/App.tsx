@@ -273,6 +273,10 @@ export default function App({ workspaces, memberName, roomsError, openSpace = nu
   }, [matching, status]);
 
   const selected = selectedId ? spaces.find((s) => s.id === selectedId) ?? null : null;
+  // The row behind it carries the photo and the member's rate; the drawing knows neither.
+  const row = selected?.workspaceId ? workspaces.find((w) => w.id === selected.workspaceId) : undefined;
+  const about = { photo: selected?.group === 'rooms' ? row?.image_url ?? null : null, discount: row?.member_discount_percent ?? 0,
+    describe: !row || !!row.description?.trim() || SPACES.find((s) => s.id === selected?.id)?.name === selected?.name };
 
   // ── handlers ─────────────────────────────────────────────────────────────
   const changeWindow = useCallback(
@@ -626,6 +630,7 @@ export default function App({ workspaces, memberName, roomsError, openSpace = nu
             onBook={book}
             justBooked={justBooked}
             onDismissConfirmation={() => setJustBooked(null)}
+            {...about}
           />
         )}
       </div>
@@ -687,6 +692,7 @@ export default function App({ workspaces, memberName, roomsError, openSpace = nu
             onBook={book}
             justBooked={justBooked}
             onDismissConfirmation={() => setJustBooked(null)}
+            {...about}
           />
         </div>
       )}
