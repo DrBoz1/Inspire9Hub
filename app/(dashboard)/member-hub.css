@@ -32,11 +32,21 @@
 html.dark:has(.hub-shell) { --color-slate-700: #4a4442; --color-slate-800: #35312f; --color-slate-900: #252221; --color-slate-950: #141312; }
 .hub-shell .hub-inset { flex: 1; min-width: 0; min-height: 0; background: transparent; }
 .hub-main { flex: 1; min-height: 0; padding: 24px 34px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hub-line) transparent; }
-.hub-header { height: 72px; padding: 0 34px; display: flex; align-items: center; gap: 20px; flex-shrink: 0; border-bottom: 1px solid var(--hub-line); }
+.hub-header { position: relative; height: 72px; padding: 0 34px; display: flex; align-items: center; gap: 20px; flex-shrink: 0; border-bottom: 1px solid var(--hub-line); }
 .hub-breadcrumb { display: flex; align-items: center; gap: 13px; font-size: 12px; color: var(--hub-muted); }
 .hub-breadcrumb strong { color: var(--hub-ink); font-weight: 500; }
 .hub-header-location { margin-left: auto; display: flex; gap: 9px; align-items: center; color: var(--hub-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .hub-header-divider { height: 12px; width: 1px; background: var(--hub-line); margin: 0 4px; }
+/* Collapse the sidebar: a round button on its edge, where the header's line meets it. Phones open the menu from the header instead. */
+.hub-edge-toggle { position: absolute; z-index: 20; bottom: -14px; left: -14px; display: none; place-items: center; width: 28px; height: 28px; border: 1px solid var(--hub-line); border-radius: 50%; background: var(--hub-paper); color: var(--hub-ink); box-shadow: 0 3px 10px -3px #2a1f1f33; cursor: pointer; transition: background .18s, color .18s, border-color .18s; }
+.hub-edge-toggle::before { content: ""; position: absolute; inset: -7px -7px -7px 0; }
+.hub-edge-toggle:hover { border-color: #e31e24; background: #e31e24; color: #fff; }
+.hub-edge-toggle svg { transition: transform .3s ease-in-out; }
+.hub-edge-toggle[data-state-now="collapsed"] svg { transform: rotate(180deg); }
+.dark .hub-edge-toggle:not(:hover) { border-color: var(--hub-lift); background: var(--hub-soft); }
+.hub-edge-keys { opacity: .7; font-family: inherit; }
+@media (min-width: 768px) { .hub-edge-toggle { display: grid; } .hub-header > .hub-sidebar-trigger { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hub-edge-toggle svg { transition: none; } }
 .hub-shell .hub-sidebar { padding: 12px 0 12px 12px; }
 .hub-sidebar [data-slot="sidebar-inner"] {
   background: linear-gradient(150deg, #ffffffc4, #ffffff8c 62%, #f7ecec8f);
