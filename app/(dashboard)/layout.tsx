@@ -9,6 +9,7 @@ import { HubToaster } from "@/components/hub-toaster";
 import "./member-hub.css";
 import "./member-pages.css";
 import "./member-account.css";
+import "./member-home.css";
 import "./click-feedback.css";
 
 export default async function DashboardLayout({

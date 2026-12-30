@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { NoticeItem, TypeIcon } from "@/components/notice-item";
 import {
   MESSAGE_MAX,
   NOTICEBOARD_LIMIT,
@@ -22,7 +23,6 @@ import {
 } from "@/lib/admin-announcements";
 import { ANNOUNCEMENT_TYPES } from "@/lib/announcement-types";
 import type { AnnouncementResult, AnnouncementSaveResult } from "./actions";
-import { NoticeboardItem, TypeIcon } from "./Noticeboard";
 
 export type AnnouncementActions = {
   save: (data: FormData) => Promise<AnnouncementSaveResult>;
@@ -165,7 +165,7 @@ function Editor({ notice, place, asking, now, today, actions, onKeep, onUnsaved,
 
         {/* How it looks to members. Everything in it is in the fields below, so it isn't read out twice. */}
         <div className="admin-notice-preview" aria-hidden>
-          <NoticeboardItem type={values.type} title={title || titleHint} message={message || messageHint} createdAt={notice?.createdAt ?? now.toISOString()} placeholder={{ title: !title, message: !message }} />
+          <NoticeItem type={values.type} title={title || titleHint} message={message || messageHint} createdAt={notice?.createdAt ?? now.toISOString()} placeholder={{ title: !title, message: !message }} />
         </div>
 
         <fieldset disabled={busy !== null}>
@@ -179,7 +179,7 @@ function Editor({ notice, place, asking, now, today, actions, onKeep, onUnsaved,
               </label>
             ))}
           </div>
-          {noteFor("type", values.type === "alert" ? "Goes above everything else on the noticeboard." : "")}
+          {noteFor("type", values.type === "alert" ? "Goes across the top of every member’s overview." : "")}
         </fieldset>
 
         <section>

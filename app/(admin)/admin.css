@@ -961,11 +961,10 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 .hub-loading > .admin-notices-board { min-height: 223px; }
 
 /* Announcements: writing one, or changing one */
-.admin-notice-preview { margin: 16px 26px 0; padding: 0 20px; border-radius: 14px; background: var(--hub-soft); }
-.admin-notice-preview .hub-announcement { padding: 18px 0; border: 0; }
-.admin-notice-preview .hub-announcement-meta { font-size: 12.5px; }
-.admin-notice-preview h3 { font-size: 16px; }
-.admin-notice-preview p { font-size: 14px; line-height: 1.6; }
+.admin-notice-preview { margin: 16px 26px 0; }
+.admin-notice-preview .hub-notice { padding: 16px 20px; border-radius: 14px; background: var(--hub-soft); }
+.admin-notice-preview .hub-notice > i { background: var(--hub-paper); }
+.admin-notice-preview .hub-alert { margin: 0; }
 .admin-notice-preview [data-placeholder] { opacity: .75; }
 .admin-notice-types { clear: both; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .admin-notice-types label { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--hub-line); border-radius: 11px; font-size: 13.5px; cursor: pointer; transition: border-color .15s, background .15s; }
@@ -1021,7 +1020,7 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .dark .admin-date-input { color-scheme: dark; }
 .admin-form-label small[data-near] { color: #7a4b08; }
 .dark .admin-form-label small[data-near] { color: var(--hub-amber); }
-.hub-announcement [data-placeholder] { color: var(--hub-muted); font-style: italic; opacity: .8; }
+:is(.hub-notice, .hub-alert) [data-placeholder] { color: var(--hub-muted); font-style: italic; opacity: .8; }
 /* Staff management */
 .admin-you { display: inline-block; margin-left: 8px; padding: 1px 6px; border-radius: 5px; background: var(--hub-soft); color: var(--hub-muted); font-size: 9px; font-weight: 500; letter-spacing: .04em; vertical-align: 1px; }
 .admin-role-badge { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 3px 8px; border-radius: 6px; background: var(--hub-soft); color: var(--hub-muted); font-size: 10px; font-weight: 500; white-space: nowrap; }

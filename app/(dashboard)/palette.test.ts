@@ -13,6 +13,7 @@ const FILES = [
   "app/(dashboard)/member-hub.css",
   "app/(dashboard)/member-pages.css",
   "app/(dashboard)/member-account.css",
+  "app/(dashboard)/member-home.css",
   "app/(auth)/auth.css",
   "app/(public)/enquire.css",
   "app/(admin)/admin.css",

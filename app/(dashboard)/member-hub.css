@@ -119,6 +119,19 @@ html.dark:has(.hub-shell) { --color-slate-700: #4a4442; --color-slate-800: #3531
 .hub-feed-empty { padding: 25px 24px 34px; color: var(--hub-muted); border-top: 1px solid var(--hub-line); }.hub-feed-empty h3 { font-size: 14px; font-weight: 500; color: var(--hub-ink); margin-top: 14px; }.hub-feed-empty p { font-size: 11px; line-height: 1.8; max-width: 300px; margin-top: 6px; }.hub-feed-empty .hub-text-link { margin-top: 17px; }
 .hub-induction-notice { display: flex; align-items: center; gap: 14px; border: 1px solid var(--hub-line); background: var(--hub-paper); padding: 15px 20px; border-radius: 13px; margin-bottom: 20px; }.hub-notice-icon { color: var(--hub-amber); }.hub-induction-notice strong { font-size: 12px; font-weight: 500; }.hub-induction-notice p { color: var(--hub-muted); font-size: 11px; line-height: 1.6; margin-top: 3px; }.hub-induction-notice .hub-text-link { margin-left: auto; flex-shrink: 0; }
 .hub-dashboard-footer { padding: 22px 2px 0; display: flex; justify-content: space-between; gap: 10px; font-size: 9px; color: var(--hub-muted); }.hub-dashboard-footer > span:first-child { font-family: Georgia, serif; font-style: italic; font-size: 13px; }
+/* The noticeboard's notices, and the strip for anything that can't wait. Admins preview both exactly as members get them. */
+.hub-notice { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 13px 0; font-size: 14px; }
+.hub-notice > i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--hub-soft); color: var(--hub-muted); }
+.hub-notice h3 { font-size: 15px; font-weight: 500; letter-spacing: -.015em; line-height: 1.4; overflow-wrap: anywhere; }
+.hub-notice p { margin-top: 3px; color: var(--hub-muted); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.hub-notice time { display: block; margin-top: 5px; color: var(--hub-muted); font-size: 12.5px; }
+.hub-alert { --alarm: color-mix(in srgb, var(--hub-red) 85%, var(--hub-ink)); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 14px; padding: 15px 20px; border-radius: 15px; background: color-mix(in srgb, var(--hub-red) 9%, var(--hub-paper)); font-size: 14px; line-height: 1.55; }
+.hub-alert > svg { flex-shrink: 0; color: var(--alarm); }
+.hub-alert > div { flex: 1; min-width: 200px; }
+.hub-alert h3 { font-size: 14px; font-weight: 500; }
+.hub-alert :is(h3, p) { overflow-wrap: anywhere; }
+.hub-alert p { white-space: pre-line; }
+.hub-alert a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; color: var(--alarm); font-weight: 500; }
 .hub-spaces-page { display: flex; flex-direction: column; height: 100%; min-height: 600px; }.hub-spaces-page .hub-page-heading { margin-bottom: 20px; }.hub-spaces-map { flex: 1; min-height: 480px; overflow: hidden; border-radius: 17px; border: 1px solid var(--hub-line); box-shadow: 0 3px 8px #2a1f1f05; }
 .hub-shell :where(a, button):focus-visible { outline: 2px solid var(--hub-red); outline-offset: 3px; }
 .hub-shell .hub-map-topbar { background: var(--hub-paper); border-color: var(--hub-line); }
