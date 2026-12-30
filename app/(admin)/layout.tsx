@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { HubToaster } from "@/components/hub-toaster";
 import { createClient } from "@/lib/supabase/server";
@@ -35,9 +36,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // bypassed or misconfigured, nothing here should render for a member.
   if (admin?.role !== "admin" && admin?.role !== "super_admin") redirect("/dashboard");
 
+  // The sidebar saves whether it's collapsed; read here so a reload opens it the way it was left.
+  const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
+
   return (
     <TooltipProvider>
-      <SidebarProvider style={{ "--sidebar-width": "15rem", "--sidebar-width-icon": "3.5rem" } as React.CSSProperties}>
+      <SidebarProvider defaultOpen={sidebarOpen} style={{ "--sidebar-width": "15rem", "--sidebar-width-icon": "3.5rem" } as React.CSSProperties}>
         <div className="hub-shell admin-shell">
           <AdminSidebar
             role={admin?.role ?? null}
