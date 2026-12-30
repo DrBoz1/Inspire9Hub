@@ -59,7 +59,9 @@ export function Sidebar({
       'meeting_room', 'boardroom', 'training_room', 'private_office', 'phone_booth',
       'team_bay', 'workpoint', 'lounge_pod', 'collab_table', 'desk', 'amenity',
     ];
-    return order.filter((k) => byKind.has(k)).map((k) => [k, byKind.get(k)!] as const);
+    // What can be booked comes first.
+    const sale = (k: SpaceKind) => byKind.get(k)!.some((s) => s.bookable);
+    return order.filter((k) => byKind.has(k)).sort((a, b) => Number(sale(b)) - Number(sale(a))).map((k) => [k, byKind.get(k)!] as const);
   }, [matching]);
 
   const toggle = <T,>(list: T[], v: T): T[] =>
@@ -79,12 +81,12 @@ export function Sidebar({
       className="flex h-full w-80 shrink-0 flex-col border-r"
       style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface-1)' }}
     >
-      <div className="shrink-0 border-b p-3" style={{ borderColor: 'var(--color-border-subtle)' }}>
+      <div className="shrink-0 border-b p-4" style={{ borderColor: 'var(--color-border-subtle)' }}>
         <div className="relative">
           <Search
             size={15}
             aria-hidden
-            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
             style={{ color: 'var(--color-ink-500)' }}
           />
           <input
@@ -92,9 +94,9 @@ export function Sidebar({
             type="search"
             value={filters.q}
             onChange={(e) => onFilters({ ...filters, q: e.target.value })}
-            placeholder="Search spaces, codes, amenities"
+            placeholder="Search by name or feature"
             aria-label="Search spaces"
-            className="h-9 w-full rounded-md border pl-8 pr-8 text-[14px] outline-none placeholder:text-[var(--color-ink-500)] focus:border-[var(--color-border-strong)]"
+            className="h-11 w-full rounded-xl border pl-10 pr-9 text-[14px] outline-none placeholder:text-[var(--color-ink-500)] focus:border-[var(--color-border-strong)]"
             style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface-0)' }}
           />
           {filters.q && (
@@ -128,11 +130,11 @@ export function Sidebar({
           <button
             onClick={() => setShowAdvanced((v) => !v)}
             aria-expanded={showAdvanced}
-            className="flex items-center gap-1.5 rounded px-1 py-0.5 text-[12px] font-semibold hover:bg-[var(--color-surface-2)]"
+            className="flex items-center gap-1.5 rounded px-1 py-0.5 text-[13px] font-medium hover:bg-[var(--color-surface-2)]"
             style={{ color: 'var(--color-ink-600)' }}
           >
             <SlidersHorizontal size={13} aria-hidden />
-            Capacity & amenities
+            Size and features
           </button>
           {activeCount > 0 && (
             <button
@@ -216,11 +218,11 @@ export function Sidebar({
           grouped.map(([kind, list]) => (
             <section key={kind}>
               <h2
-                className="sticky top-0 z-10 flex items-center justify-between px-3 py-1.5"
+                className="sticky top-0 z-10 flex items-center justify-between px-5 pt-4 pb-1.5"
                 style={{ background: 'var(--color-surface-1)' }}
               >
                 <span className="eyebrow">{KIND_META[kind].plural}</span>
-                <span className="tnum text-[11px] font-semibold" style={{ color: 'var(--color-ink-400)' }}>
+                <span className="tnum text-[12.5px]" style={{ color: 'var(--color-ink-400)' }}>
                   {list.length}
                 </span>
               </h2>
@@ -237,40 +239,40 @@ export function Sidebar({
                         onFocus={() => onHover(s.id)}
                         onBlur={() => onHover(null)}
                         aria-current={isSel}
-                        className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors"
+                        className="mx-2 flex w-[calc(100%-16px)] cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors"
                         style={{
                           background: isSel
-                            ? 'var(--color-brand-wash)'
+                            ? 'var(--color-surface-2)'
                             : hoveredId === s.id
                               ? 'var(--color-surface-2)'
                               : 'transparent',
-                          boxShadow: isSel ? 'inset 2px 0 0 var(--color-brand)' : undefined,
+                          
                         }}
                       >
                         <StatusSwatch status={st} />
                         <span className="min-w-0 flex-1">
                           <span
-                            className="block truncate text-[14px] font-semibold"
+                            className="block truncate text-[14.5px] font-medium"
                             style={{ color: 'var(--color-ink-900)' }}
                           >
                             {s.name}
                           </span>
                           <span
-                            className="tnum block truncate text-[12px]"
+                            className="tnum block truncate text-[13px]"
                             style={{ color: 'var(--color-ink-500)' }}
                           >
                             {s.bookable
-                              ? `${s.capacity} ${s.capacity === 1 ? 'seat' : 'seats'} · ${subline.get(s.id) ?? STATUS_LABEL[st]}`
+                              ? `${subline.get(s.id) ?? STATUS_LABEL[st]}, ${s.capacity} ${s.capacity === 1 ? 'seat' : 'seats'}`
                               : s.unlinked
                                 ? 'Not open for booking yet'
                                 : 'Not bookable'}
                           </span>
                         </span>
                         <span
-                          className="shrink-0 text-[11px] font-medium"
-                          style={{ color: 'var(--color-ink-400)', fontFamily: 'var(--font-mono)' }}
+                          className="shrink-0 text-[13px]"
+                          style={{ color: 'var(--color-ink-500)' }}
                         >
-                          {s.code}
+                          {s.bookable && (s.ratePerDay !== undefined ? `$${s.ratePerDay} a day` : s.ratePerHour ? `$${s.ratePerHour} an hour` : null)}
                         </span>
                       </button>
                     </li>
@@ -289,7 +291,7 @@ export function Sidebar({
       )}
 
       <div
-        className="shrink-0 border-t px-3 py-2 text-[12px]"
+        className="shrink-0 border-t px-5 py-3 text-[13px]"
         style={{ borderColor: 'var(--color-border-subtle)', color: 'var(--color-ink-500)' }}
       >
         Showing <span className="tnum font-semibold">{bookableMatches}</span> of{' '}

@@ -33,7 +33,7 @@ export default async function SpacesPage({ searchParams }: { searchParams: Promi
   const discount = user ? await memberDiscountPercent(user.id) : 0;
 
   return (
-    <div className="hub-spaces-page">
+    <div className="hub-spaces">
       <SpacesHeading />
 
       {/* The map fills the remaining member-area height, including on mobile. */}

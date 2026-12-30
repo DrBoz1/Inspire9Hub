@@ -62,7 +62,7 @@ It is built on the Next.js App Router with React Server Components and Server Ac
 | --- | --- |
 | **Overview** | Opens on their next booking: a photo of the room, a countdown, and where it is on the floor plan. Then which rooms are free right now, at their own price, what else they have booked, the noticeboard and their plan. New members see the steps to their first booking instead. |
 | **Safety induction** | A guided form covering contact details, health and emergency information. Booking stays locked until staff approve it, enforced on the server. |
-| **Interactive floor plan** | A zoomable plan of Level 1 with live availability. Drag a time window and every room recolours to show what's free. |
+| **Interactive floor plan** | A zoomable plan of Level 1 with live availability. Drag a time window and every room recolours to show what's free, then open one for its photo and the member's own price. The schedule shows the same day as a track per room, for finding a time rather than a place. |
 | **Room booking** | Pick a room, date and time, then pay through Stripe Checkout. The slot is held the moment checkout starts, so nobody else can take it mid-payment. |
 | **Memberships** | Join a monthly or yearly plan, see the next payment date, manage the card and download receipts through Stripe's billing portal. Plans can include a member rate on room bookings. |
 | **Hub assistant** | Understands plain-English requests such as *"book the Dream Room tomorrow 2 to 4pm"*, checks availability and starts the booking without leaving the chat. |
