@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useRef } from 'react';
-import { RotateCcw } from 'lucide-react';
 import { Slider as SliderPrimitive } from 'radix-ui';
 import {
   DAY_END, DAY_START, SLOT, formatDuration, formatRange, formatTime, nowMinutes, openingFor,
@@ -92,12 +91,12 @@ export function TimeRail({ date, from, to, onChange, onJumpNow, summary }: Props
 
   return (
     <div
-      className="fp-time-rail flex h-14 shrink-0 items-center gap-2 border-b px-3 @xl:gap-3 @xl:px-4"
+      className="fp-time-rail flex h-[78px] shrink-0 items-center gap-3 border-b px-4 @xl:gap-5 @xl:px-6"
       style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface-0)' }}
     >
       <button
         onClick={onJumpNow}
-        className="shrink-0 rounded px-2 py-1 text-[12px] font-semibold text-[var(--color-ink-600)] hover:bg-[var(--color-surface-2)]"
+        className="h-10 shrink-0 cursor-pointer rounded-[10px] bg-[var(--color-surface-2)] px-4 text-[13.5px] font-medium text-[var(--color-ink-900)] hover:bg-[var(--color-surface-3)]"
         title="Jump to now (t)"
       >
         Now
@@ -116,7 +115,7 @@ export function TimeRail({ date, from, to, onChange, onJumpNow, summary }: Props
           >
             <SliderPrimitive.Track
               ref={trackRef}
-              className="relative h-6 w-full grow overflow-hidden rounded"
+              className="relative h-3 w-full grow overflow-hidden rounded-full"
               style={{ background: 'var(--color-surface-2)' }}
             >
               {/* Closed hours, hatched. Thumbs clamp to them rather than refuse. */}
@@ -141,28 +140,18 @@ export function TimeRail({ date, from, to, onChange, onJumpNow, summary }: Props
                 />
               )}
 
-              {/* Hour ticks */}
-              {Array.from({ length: SPAN / 60 + 1 }, (_, i) => DAY_START + i * 60).map((m) => (
-                <div
-                  key={m}
-                  className="absolute top-0 h-full"
-                  style={{ left: `${pct(m)}%`, width: 1, background: 'var(--color-border)' }}
-                />
-              ))}
-
               <SliderPrimitive.Range
-                className="absolute inset-y-0 rounded"
-                style={{ background: 'var(--color-brand)', opacity: 0.9 }}
+                className="absolute inset-y-0"
+                style={{ background: 'var(--color-brand)' }}
               />
             </SliderPrimitive.Track>
 
             {(['Start time', 'End time'] as const).map((label) => (
-              // 24px wide to touch (WCAG 2.2 target size), drawn as the same slim
-              // 12px handle: the visible handle is the ::before, the rest is reach.
+              // 32px to touch, drawn as a 22px handle: the visible handle is the ::before, the rest is reach.
               <SliderPrimitive.Thumb
                 key={label}
                 aria-label={label}
-                className="relative block h-8 w-6 cursor-ew-resize rounded-sm focus-visible:outline-none focus-visible:before:ring-2 before:absolute before:inset-y-0 before:left-1/2 before:w-3 before:-translate-x-1/2 before:rounded-sm before:border before:border-(--color-brand) before:bg-(--color-surface-0) before:shadow-sm before:content-['']"
+                className="relative block h-8 w-6 cursor-ew-resize focus-visible:outline-none focus-visible:before:ring-3 focus-visible:before:ring-(--color-ink-900) before:absolute before:top-1/2 before:left-1/2 before:size-[22px] before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:border-[3px] before:border-(--color-brand) before:bg-white before:shadow-md before:content-['']"
               />
             ))}
           </SliderPrimitive.Root>
@@ -170,8 +159,8 @@ export function TimeRail({ date, from, to, onChange, onJumpNow, summary }: Props
           {/* Now marker, above the fill and never interactive. */}
           {isToday && now >= DAY_START && now <= DAY_END && (
             <div
-              className="pointer-events-none absolute -top-0.5 z-10 h-7 w-0.5"
-              style={{ left: `${pct(now)}%`, background: 'var(--color-danger)' }}
+              className="pointer-events-none absolute top-0 z-10 h-6 w-[3px] -translate-x-1/2 rounded-full"
+              style={{ left: `${pct(now)}%`, background: 'var(--color-ink-900)' }}
               title={`Now · ${formatTime(now)}`}
             />
           )}
@@ -192,13 +181,13 @@ export function TimeRail({ date, from, to, onChange, onJumpNow, summary }: Props
         </div>
 
         {/* Tick labels */}
-        <div className="pointer-events-none relative mt-0.5 h-3">
+        <div className="pointer-events-none relative mt-1 h-4">
           {Array.from({ length: SPAN / 60 + 1 }, (_, i) => DAY_START + i * 60)
             .filter((m) => m % 120 === 0)
             .map((m) => (
               <span
                 key={m}
-                className={`tnum absolute -translate-x-1/2 text-[10px] font-medium ${
+                className={`tnum absolute -translate-x-1/2 text-[12px] ${
                   m % 240 === 0 ? '' : 'hidden @xl:inline'
                 }`}
                 style={{ left: `${pct(m)}%`, color: 'var(--color-ink-500)' }}
@@ -213,31 +202,23 @@ export function TimeRail({ date, from, to, onChange, onJumpNow, summary }: Props
           the flex-1 track a fixed size, so the rail cannot re-lay-out mid-drag. */}
       <div className="fp-time-summary flex shrink-0 items-center justify-end gap-3">
         <span
-          className="tnum inline-block min-w-[9.5rem] whitespace-nowrap text-right text-[13px] font-semibold"
+          className="tnum inline-block min-w-[9.5rem] whitespace-nowrap text-right text-[16px] font-medium tracking-[-.02em]"
           style={{ color: 'var(--color-ink-900)' }}
         >
           {formatRange(from, to)}
         </span>
         <span
-          className="tnum hidden min-w-[5.5rem] rounded px-1.5 py-0.5 text-center text-[12px] font-semibold whitespace-nowrap @xl:inline-block"
+          className="tnum hidden min-w-[5rem] rounded-full px-3 py-1 text-center text-[13px] whitespace-nowrap @xl:inline-block"
           style={{ background: 'var(--color-surface-2)', color: 'var(--color-ink-600)' }}
         >
           {formatDuration(to - from)}
         </span>
         <span
-          className="hidden min-w-[6.5rem] whitespace-nowrap text-right text-[13px] @5xl:inline-block"
+          className="hidden min-w-[4.5rem] whitespace-nowrap text-right text-[13.5px] @5xl:inline-block"
           style={{ color: 'var(--color-ink-500)' }}
         >
           {summary}
         </span>
-        <button
-          onClick={onJumpNow}
-          title="Reset to the next hour"
-          aria-label="Reset the time window"
-          className="rounded p-1.5 text-[var(--color-ink-500)] hover:bg-[var(--color-surface-2)]"
-        >
-          <RotateCcw size={15} />
-        </button>
       </div>
     </div>
   );
