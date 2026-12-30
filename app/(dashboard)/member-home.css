@@ -77,7 +77,23 @@
 .hub-home-card > header a:hover { color: var(--hub-ink); }
 .hub-home-quiet { max-width: 40ch; padding: 4px 26px 26px; color: var(--hub-muted); line-height: 1.6; }
 
+.hub-home-ahead { padding: 6px 12px 12px; }
+.hub-home-ahead a { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 16px; padding: 10px 14px; border-radius: 14px; transition: background .15s; }
+.hub-home-ahead a:hover { background: color-mix(in srgb, var(--hub-soft) 65%, transparent); }
+.hub-shell .hub-home-ahead a:focus-visible { outline-offset: -2px; }
+.hub-home-ahead strong { display: block; font-size: 15px; font-weight: 500; letter-spacing: -.015em; }
+.hub-home-ahead small { display: block; margin-top: 1px; color: var(--hub-muted); font-size: 13px; }
+.hub-home-tile { display: grid; align-content: center; justify-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--hub-soft); font-size: 17px; font-weight: 500; line-height: 1.15; }
+.hub-home-ahead .hub-home-tile small { margin: 0; font-size: 12px; font-weight: 400; }
+
 .hub-home-notices { padding: 6px 26px 12px; }
+
+.hub-home-membership { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 26px; transition: background .15s; }
+.hub-home-membership:hover { background: color-mix(in srgb, var(--hub-soft) 45%, var(--hub-paper)); }
+.hub-home-membership p { margin-top: 3px; color: var(--hub-muted); line-height: 1.5; }
+.hub-home-membership p[data-tone="danger"] { color: var(--alarm); }
+.hub-home-membership p[data-tone="warning"] { color: var(--warn); }
+.hub-home-membership > svg { flex-shrink: 0; color: var(--hub-muted); }
 
 @container home (max-width: 860px) {
   .hub-home-top, .hub-home-columns { grid-template-columns: minmax(0, 1fr); }
@@ -99,7 +115,10 @@
   .hub-home-rooms ul { display: flex; gap: 12px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 16px; scrollbar-width: none; }
   .hub-home-rooms li { flex: 0 0 72%; scroll-snap-align: start; }
   .hub-home-card > header { min-height: 52px; padding: 12px 18px 0; }
+  .hub-home-ahead { padding: 4px 6px 8px; }
+  .hub-home-ahead a { gap: 12px; padding: 10px 12px; }
   .hub-home-notices { padding: 4px 18px 8px; }
   .hub-home-quiet { padding: 4px 18px 20px; }
+  .hub-home-membership { padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .hub-home-photo img { transition: none; } }

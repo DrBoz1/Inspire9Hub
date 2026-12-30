@@ -7,6 +7,7 @@ import { useHubClock } from "@/components/use-hub-clock";
 import { formatLongDay, greetingFor } from "@/lib/admin-dashboard";
 import { renewalNotice } from "@/lib/billing/state";
 import { comingUp, hoursLine, roomsMoment, roomStates, type HomeData } from "@/lib/member-home";
+import { ComingUp, PlanCard } from "./ComingUp";
 import { GettingStarted, NextVisit, NothingBooked } from "./OverviewHero";
 import { RoomCards } from "./RoomCards";
 
@@ -54,6 +55,10 @@ export function OverviewView({ data, now }: { data: HomeData; now: Date }) {
           <header><h2 id="home-notices">Noticeboard</h2></header>
           {notices.length ? <div className="hub-home-notices">{notices.map((n) => <NoticeItem key={n.id} {...n} />)}</div> : <p className="hub-home-quiet">Nothing new. Events, closures and news from the team show up here.</p>}
         </section>
+        <div>
+          <ComingUp bookings={ahead.slice(1, 4)} />
+          <PlanCard plan={data.plan} cheapest={data.cheapest} renewal={renewal} />
+        </div>
       </div>
     </div>
   );
