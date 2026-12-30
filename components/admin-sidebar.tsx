@@ -53,18 +53,18 @@ export function AdminSidebar({ role, name, email, pendingApprovals, newLeads }: 
 
   return (
     <Sidebar variant="floating" collapsible="icon" className="hub-sidebar admin-sidebar">
-      <SidebarHeader className="admin-side-head">
-        <Link href="/admin" onClick={closeMenu} aria-label="Inspire9 admin home" className="hub-brand admin-side-brand">
-          <span className="admin-side-logo"><Image src="/images/inspire9Logo.png" alt="" width={261} height={138} priority /></span>
-          <span className="hub-brand-caption admin-side-caption">Admin portal</span>
+      <SidebarHeader className="hub-side-head">
+        <Link href="/admin" onClick={closeMenu} aria-label="Inspire9 admin home" className="hub-brand hub-side-brand">
+          <span className="hub-side-logo"><Image src="/images/inspire9Logo.png" alt="" width={261} height={138} priority /></span>
+          <span className="hub-brand-caption hub-side-caption">Admin portal</span>
         </Link>
       </SidebarHeader>
 
-      <SidebarContent className="hub-sidebar-content admin-side-nav">
+      <SidebarContent className="hub-sidebar-content hub-side-nav">
         {adminNav(role === "super_admin").map((group) => (
-          <div key={group.label} role="group" aria-label={group.label} className="admin-side-group">
-            <p className="admin-side-label" aria-hidden><span className="admin-side-words">{group.label}</span></p>
-            <SidebarMenu className="admin-side-list">
+          <div key={group.label} role="group" aria-label={group.label} className="hub-side-group">
+            <p className="hub-side-label" aria-hidden><span className="hub-side-words">{group.label}</span></p>
+            <SidebarMenu className="hub-side-list">
               {group.items.map((item) => {
                 const Icon = ICONS[item.icon];
                 const active = isActiveAdminPath(pathname, item.href);
@@ -72,10 +72,10 @@ export function AdminSidebar({ role, name, email, pendingApprovals, newLeads }: 
                 const label = count > 0 ? `${item.label}, ${count} ${word}` : item.label;
                 return (
                   <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild tooltip={label} isActive={active} className="hub-nav-link admin-side-link">
+                    <SidebarMenuButton asChild tooltip={label} isActive={active} className="hub-nav-link hub-side-link">
                       <Link href={item.href} onClick={closeMenu} aria-current={active ? "page" : undefined} aria-label={label}>
                         <Icon size={18} strokeWidth={1.7} aria-hidden />
-                        <span className="admin-side-words admin-side-name">{item.label}</span>
+                        <span className="hub-side-words hub-side-name">{item.label}</span>
                         {count > 0 && (
                           <span className="admin-nav-count admin-side-count">
                             {collapsed && count > 9 ? "9+" : count > 99 ? "99+" : count}
@@ -100,18 +100,18 @@ export function AdminSidebar({ role, name, email, pendingApprovals, newLeads }: 
         )}
       </SidebarContent>
 
-      <SidebarFooter className="admin-side-foot">
-        <div className="admin-side-me" title={collapsed ? `${displayName}, ${roleName}` : undefined}>
+      <SidebarFooter className="hub-side-foot">
+        <div className="hub-side-me" title={collapsed ? `${displayName}, ${roleName}` : undefined}>
           <Avatar className="h-9 w-9 rounded-full">
-            <AvatarFallback className="hub-avatar admin-side-face">{initialsOf(name?.trim() || email?.split("@")[0] || "Admin")}</AvatarFallback>
+            <AvatarFallback className="hub-avatar hub-side-face">{initialsOf(name?.trim() || email?.split("@")[0] || "Admin")}</AvatarFallback>
           </Avatar>
-          <span className="admin-side-words admin-side-who">
+          <span className="hub-side-words hub-side-who">
             <strong>{displayName}</strong>
             <span><i className="hub-status-dot" data-active="true" />{roleName}</span>
           </span>
         </div>
         <form action={logout}>
-          <SubmitButton className="hub-logout admin-side-out" aria-label="Sign out" title="Sign out"><LogOut size={18} strokeWidth={1.7} /></SubmitButton>
+          <SubmitButton className="hub-logout hub-side-out" aria-label="Sign out" title="Sign out"><LogOut size={18} strokeWidth={1.7} /></SubmitButton>
         </form>
       </SidebarFooter>
     </Sidebar>
