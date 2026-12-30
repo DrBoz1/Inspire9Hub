@@ -60,6 +60,7 @@ It is built on the Next.js App Router with React Server Components and Server Ac
 
 | Feature | What it does |
 | --- | --- |
+| **Overview** | Opens on their next booking: a photo of the room, a countdown, and where it is on the floor plan. Then which rooms are free right now, at their own price, what else they have booked, the noticeboard and their plan. New members see the steps to their first booking instead. |
 | **Safety induction** | A guided form covering contact details, health and emergency information. Booking stays locked until staff approve it, enforced on the server. |
 | **Interactive floor plan** | A zoomable plan of Level 1 with live availability. Drag a time window and every room recolours to show what's free. |
 | **Room booking** | Pick a room, date and time, then pay through Stripe Checkout. The slot is held the moment checkout starts, so nobody else can take it mid-payment. |
@@ -81,7 +82,7 @@ It is built on the Next.js App Router with React Server Components and Server Ac
 | **Compliance** | The induction review queue with approve and reject, and a complete audit trail. |
 | **Space management** | Set each room's price, photo and features, mark a lower price as an offer or as the new normal, and stop a room taking bookings while the ones already made still stand. Hot desks go on sale as day passes at one price. |
 | **Members** | See who's booked in today, when each member is next in, and who's gone quiet. Open anyone for their bookings, payments, membership, induction and passes. |
-| **Announcements** | Post notices to every member's dashboard, with an end date if they need one. Urgent alerts always come first, and the page shows the noticeboard as members see it, plus anything that's ended, archived or has no room. |
+| **Announcements** | Post notices to every member's dashboard, with an end date if they need one. Urgent alerts go across the top of every member's overview, and the page shows the noticeboard as members see it, plus anything that's ended, archived or has no room. |
 | **Staff** | Grant or revoke staff access. |
 | **Alerts** | The team inbox hears about new enquiries, new members, cancellations and failed payments. |
 
@@ -419,8 +420,8 @@ inspire9-hub/
 | --- | --- | --- |
 | `/login`, `/signup`, `/forgot-password`, `/reset-password` | Everyone | Accounts |
 | `/enquire` | Everyone | Ask about space, no account needed |
-| `/dashboard` | Members | Home: next booking, membership, notices, activity |
-| `/spaces` | Members | Interactive floor plan |
+| `/dashboard` | Members | Overview: next booking, rooms free now, notices, plan |
+| `/spaces` | Members | Interactive floor plan. `?space=boardroom` opens it on one space |
 | `/bookings` | Members | Room list and booking |
 | `/history` | Members | Bookings, payments, passes and activity |
 | `/membership` | Members | Plans, billing and receipts |

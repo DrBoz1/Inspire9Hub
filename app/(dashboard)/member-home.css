@@ -122,3 +122,7 @@
   .hub-home-membership { padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .hub-home-photo img { transition: none; } }
+
+/* Loading: the photo's place is dark already, so its lines are drawn in light. */
+.hub-home.hub-loading .hub-home-hero i { display: block; max-width: 100%; border-radius: 8px; background: #ffffff1f; }
+.hub-home.hub-loading .hub-home-rooms header { min-height: 40px; }
