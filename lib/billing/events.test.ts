@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBookingCheckout, webhookRoute } from "./events";
+import { isBookingCheckout, MEMBERSHIP_EVENTS, missingMembershipNews, webhookRoute } from "./events";
 
 const BOOKING = { userId: "u1", workspaceId: "w1", bookingId: "b1", startTime: "2026-09-20T01:00:00Z", endTime: "2026-09-20T02:00:00Z" };
 
@@ -48,5 +48,41 @@ describe("routing Stripe events", () => {
     expect(webhookRoute("charge.refunded")).toBe("ignore");
     expect(webhookRoute("refund.updated")).toBe("ignore");
     expect(webhookRoute("invoice.finalized")).toBe("ignore");
+  });
+});
+
+describe("which membership events Stripe isn't sending", () => {
+  const SITE = "https://hub.example.com";
+  const hook = (events: readonly string[], over = {}) => ({ url: `${SITE}/api/webhooks/stripe`, status: "enabled", enabled_events: [...events], ...over });
+  const without = (...gone: string[]) => ["checkout.session.completed", ...MEMBERSHIP_EVENTS].filter((e) => !gone.includes(e));
+
+  it("says nothing when they're all on, one by one or with everything", () => {
+    expect(missingMembershipNews([hook(MEMBERSHIP_EVENTS)], SITE)).toBeNull();
+    expect(missingMembershipNews([hook(["*"])], SITE)).toBeNull();
+    // Checkout already records someone joining.
+    expect(missingMembershipNews([hook(without("customer.subscription.created"))], SITE)).toBeNull();
+  });
+
+  it("names what's off and the worst it leads to", () => {
+    expect(missingMembershipNews([hook(["checkout.session.expired"])], SITE)).toEqual({ events: [...MEMBERSHIP_EVENTS], webhook: true, effect: "joining" });
+    expect(missingMembershipNews([hook(["checkout.session.completed"])], SITE)?.effect).toBe("changes");
+    expect(missingMembershipNews([hook(without("invoice.paid"))], SITE)).toEqual({ events: ["invoice.paid"], webhook: true, effect: "emails" });
+  });
+
+  it("only counts a working webhook that points at the hub", () => {
+    const none = { events: [...MEMBERSHIP_EVENTS], webhook: false, effect: "joining" };
+    expect(missingMembershipNews([], SITE)).toEqual(none);
+    expect(missingMembershipNews([hook(["*"], { status: "disabled" }), hook(["*"], { url: "https://other.example.com/hooks" })], SITE)).toEqual(none);
+  });
+
+  it("goes by this site's webhook, or the hub's other address when it has none", () => {
+    const other = hook(["*"], { url: "https://hub.vercel.app/api/webhooks/stripe/" });
+    expect(missingMembershipNews([other], SITE)).toBeNull();
+    expect(missingMembershipNews([other, hook(without("invoice.paid"))], SITE)?.events).toEqual(["invoice.paid"]);
+  });
+
+  it("can't tell when running locally, so doesn't guess", () => {
+    expect(missingMembershipNews([], "http://localhost:3000")).toBeNull();
+    expect(missingMembershipNews([], undefined)).toBeNull();
   });
 });

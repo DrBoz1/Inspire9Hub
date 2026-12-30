@@ -8,6 +8,7 @@ import { getMemberDetails } from "../members/actions";
 import { MemberPanel } from "../members/MemberPanel";
 import type { MembershipsData } from "./memberships-data";
 import { MoneyCard } from "./MoneyCard";
+import { NotListening } from "./NotListening";
 import { PlanList } from "./PlanList";
 import { SyncPlansButton } from "./SyncPlansButton";
 import { WorthACall } from "./WorthACall";
@@ -40,6 +41,7 @@ export function MembershipsView({ data, loadDetails = getMemberDetails }: { data
         </section>
       ) : (
         <>
+          {data.missingNews && <NotListening missing={data.missingNews} />}
           {(plans.length > 0 || subscribers.length > 0) && <MoneyCard plans={plans} subscribers={subscribers} now={now} />}
           <WorthACall plans={plans} subscribers={subscribers} now={now} onOpen={open} />
           <PlanList plans={plans} subscribers={subscribers} now={now} onOpen={open} />
