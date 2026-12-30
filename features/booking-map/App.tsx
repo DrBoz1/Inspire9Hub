@@ -273,6 +273,7 @@ export default function App({ workspaces, memberName, roomsError, openSpace = nu
   }, [matching, status]);
 
   const selected = selectedId ? spaces.find((s) => s.id === selectedId) ?? null : null;
+  const photos = useMemo(() => new Map(workspaces.flatMap((w) => (w.floorplan_id && w.image_url ? [[w.floorplan_id, w.image_url] as const] : []))), [workspaces]);
   // The row behind it carries the photo and the member's rate; the drawing knows neither.
   const row = selected?.workspaceId ? workspaces.find((w) => w.id === selected.workspaceId) : undefined;
   const about = { photo: selected?.group === 'rooms' ? row?.image_url ?? null : null, discount: row?.member_discount_percent ?? 0,
@@ -594,6 +595,8 @@ export default function App({ workspaces, memberName, roomsError, openSpace = nu
               spaces={matching}
               bookings={bookings}
               status={status}
+              subline={subline}
+              photos={photos}
               date={date}
               from={from}
               to={to}

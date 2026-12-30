@@ -1,16 +1,25 @@
+'use client';
 
+import { useState } from 'react';
+import { SpacePhoto } from '@/components/space-photo';
 import type { Availability, Booking, Space } from '../booking/types';
-import { bookingsOnDay, DAY_END, DAY_START, formatRange, formatTime, openingFor } from '../booking/time';
-import { KIND_META } from '../data/spaces';
-import { StatusSwatch } from './ui';
+import {
+  bookingsOnDay, DAY_END, DAY_START, formatRange, formatTime, nowMinutes, openingFor, SLOT, todayKey,
+} from '../booking/time';
 
 const SPAN = DAY_END - DAY_START;
-const ROW_H = 34;
+const pct = (m: number) => ((m - DAY_START) / SPAN) * 100;
+const place = (from: number, to: number) => ({ left: `${pct(from)}%`, width: `${pct(to) - pct(from)}%` });
+/** Every second hour, and which of those stay when there's little room. */
+const HOURS = Array.from({ length: SPAN / 120 + 1 }, (_, i) => DAY_START + i * 120);
 
 interface Props {
   spaces: Space[];
   bookings: Booking[];
   status: Map<string, Availability>;
+  subline: Map<string, string>;
+  /** Each room's own photo, by space. */
+  photos: Map<string, string>;
   date: string;
   from: number;
   to: number;
@@ -22,158 +31,94 @@ interface Props {
 }
 
 /**
- * Grid view — the same data as the map, read as a day timeline. Useful when the
- * question is "when", not "where"; the map remains the default.
+ * The same day as the map, read as time: one soft track per
+ * space, with its bookings sitting on it. For when the question is "when", not "where".
  */
 export function ScheduleView({
-  spaces, bookings, status, date, from, to, selectedId, hoveredId, onSelect, onHover, onPickSlot,
+  spaces, bookings, status, subline, photos, date, from, to, selectedId, hoveredId, onSelect, onHover, onPickSlot,
 }: Props) {
-  const hours = openingFor(date);
-  const pct = (m: number) => ((m - DAY_START) / SPAN) * 100;
+  const { open, close } = openingFor(date);
   const rows = spaces.filter((s) => s.bookable);
+  const now = date === todayKey() ? nowMinutes() : null;
 
   return (
-    <div className="i9-scroll h-full overflow-auto" style={{ background: 'var(--color-surface-1)' }}>
-      <div className="min-w-[1240px]">
-        <div
-          className="sticky top-0 z-20 flex border-b"
-          style={{ background: 'var(--color-surface-0)', borderColor: 'var(--color-border)' }}
-        >
-          {/* Pinned: at narrow widths the grid scrolls sideways, and an unpinned
-              name column slides out of view under the sidebar. z-30 keeps it above
-              the row cells it overlaps while scrolling. */}
-          <div
-            className="sticky left-0 z-30 w-60 shrink-0 border-r px-3 py-2 text-[12px] font-semibold"
-            style={{
-              borderColor: 'var(--color-border)',
-              color: 'var(--color-ink-500)',
-              background: 'var(--color-surface-0)',
-            }}
-          >
-            Space
-          </div>
-          <div className="relative flex-1">
-            {Array.from({ length: SPAN / 60 + 1 }, (_, i) => DAY_START + i * 60).map((m) => (
-              <span
-                key={m}
-                className="tnum absolute top-2 -translate-x-1/2 text-[11px] font-medium"
-                style={{ left: `${pct(m)}%`, color: 'var(--color-ink-500)' }}
-              >
-                {formatTime(m)}
-              </span>
-            ))}
-          </div>
+    <div className="fp-sched i9-scroll">
+      <div className="fp-sched-hours" aria-hidden>
+        <div>
+          {HOURS.map((m, i) => (
+            <span key={m} data-edge={i === 0 ? 'start' : i === HOURS.length - 1 ? 'end' : undefined} data-spare={i % 2 === 1 || undefined} data-near={Math.abs(m - (from + to) / 2) < 240 || undefined} style={{ left: `${pct(m)}%` }}>
+              {formatTime(m)}
+            </span>
+          ))}
+          {open !== null && <b style={{ left: `${pct((from + to) / 2)}%` }}>{formatRange(from, to)}</b>}
         </div>
-
-        {rows.map((s) => {
-          const day = bookingsOnDay(bookings, s.id, date);
-          const st = status.get(s.id) ?? 'unknown';
-          const isSel = selectedId === s.id;
-          return (
-            <div
-              key={s.id}
-              className="flex border-b"
-              style={{
-                borderColor: 'var(--color-border-subtle)',
-                background: isSel
-                  ? 'var(--color-brand-wash)'
-                  : hoveredId === s.id
-                    ? 'var(--color-surface-2)'
-                    : 'var(--color-surface-0)',
-              }}
-              onPointerEnter={() => onHover(s.id)}
-              onPointerLeave={() => onHover(null)}
-            >
-              <button
-                onClick={() => onSelect(s.id)}
-                className="sticky left-0 z-20 flex w-60 shrink-0 items-center gap-2 border-r px-3 text-left"
-                style={{
-                  borderColor: 'var(--color-border)',
-                  height: ROW_H,
-                  // Opaque, and matching the row, so the timeline cannot bleed
-                  // through the pinned column as it scrolls underneath.
-                  background: isSel
-                    ? 'var(--color-brand-wash)'
-                    : hoveredId === s.id
-                      ? 'var(--color-surface-2)'
-                      : 'var(--color-surface-0)',
-                }}
-              >
-                <StatusSwatch status={st} size={12} />
-                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold" style={{ color: 'var(--color-ink-900)' }}>
-                  {s.name}
-                </span>
-                <span className="shrink-0 text-[11px]" style={{ color: 'var(--color-ink-400)' }}>
-                  {KIND_META[s.kind].label}
-                </span>
-              </button>
-
-              <div className="relative flex-1" style={{ height: ROW_H }}>
-                {/* closed hours */}
-                {hours.open !== null && hours.open > DAY_START && (
-                  <div
-                    className="absolute inset-y-0 left-0"
-                    style={{ width: `${pct(hours.open)}%`, background: 'var(--color-surface-3)' }}
-                  />
-                )}
-                {hours.close !== null && hours.close < DAY_END && (
-                  <div
-                    className="absolute inset-y-0 right-0"
-                    style={{ left: `${pct(hours.close)}%`, background: 'var(--color-surface-3)' }}
-                  />
-                )}
-                {/* hour gridlines */}
-                {Array.from({ length: SPAN / 60 + 1 }, (_, i) => DAY_START + i * 60).map((m) => (
-                  <div
-                    key={m}
-                    className="absolute inset-y-0 w-px"
-                    style={{ left: `${pct(m)}%`, background: 'var(--color-border-subtle)' }}
-                  />
-                ))}
-                {/* selected window */}
-                <div
-                  className="pointer-events-none absolute inset-y-0"
-                  style={{
-                    left: `${pct(from)}%`,
-                    width: `${((to - from) / SPAN) * 100}%`,
-                    background: 'var(--color-brand)',
-                    opacity: 0.09,
-                    borderLeft: '1px solid var(--color-brand)',
-                    borderRight: '1px solid var(--color-brand)',
-                  }}
-                />
-                {/* click-to-book layer */}
-                <button
-                  aria-label={`Pick a time in ${s.name}`}
-                  className="absolute inset-0 cursor-copy"
-                  onClick={(e) => {
-                    const r = e.currentTarget.getBoundingClientRect();
-                    const ratio = (e.clientX - r.left) / r.width;
-                    const m = Math.round((DAY_START + ratio * SPAN) / 15) * 15;
-                    onPickSlot(s.id, m);
-                  }}
-                />
-                {day.map((b) => (
-                  <div
-                    key={b.id}
-                    className="pointer-events-none absolute top-1 bottom-1 overflow-hidden rounded px-1.5"
-                    style={{
-                      left: `${pct(b.from)}%`,
-                      width: `${((b.to - b.from) / SPAN) * 100}%`,
-                      background: b.mine ? 'var(--color-status-mine-wash)' : 'var(--color-status-full-wash)',
-                      border: `1px solid ${b.mine ? 'var(--color-status-mine)' : 'var(--color-status-full)'}`,
-                      color: b.mine ? 'var(--color-status-mine-ink)' : 'var(--color-status-full-ink)',
-                    }}
-                    title={`${b.title} · ${formatRange(b.from, b.to)} · ${b.owner}`}
-                  >
-                    <span className="block truncate text-[11px] font-semibold leading-6">{b.title}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
       </div>
+
+      <ul>
+        {rows.map((s) => (
+          <li key={s.id} data-picked={s.id === selectedId || undefined} data-hovered={s.id === hoveredId || undefined} onPointerEnter={() => onHover(s.id)} onPointerLeave={() => onHover(null)}>
+            <button type="button" className="fp-sched-room" onClick={() => onSelect(s.id)}>
+              <span className="fp-sched-photo"><SpacePhoto src={photos.get(s.id) ?? null} sizes="56px" /></span>
+              <span>
+                <strong>{s.name}</strong>
+                <small data-status={status.get(s.id) ?? 'unknown'}>{subline.get(s.id)}</small>
+              </span>
+            </button>
+            {open === null || close === null
+              ? <p className="fp-sched-shut">Closed</p>
+              : <Track space={s} day={bookingsOnDay(bookings, s.id, date)} known={(status.get(s.id) ?? 'unknown') !== 'unknown'} open={open} close={close} now={now} from={from} to={to} picked={s.id === selectedId} onPick={(start) => onPickSlot(s.id, start)} />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Track({ space, day, known, open, close, now, from, to, picked, onPick }: {
+  space: Space;
+  day: ReturnType<typeof bookingsOnDay>;
+  /** False until the day's bookings are in: nothing is shown as free before then. */
+  known: boolean;
+  open: number;
+  close: number;
+  now: number | null;
+  from: number;
+  to: number;
+  picked: boolean;
+  onPick: (start: number) => void;
+}) {
+  // The slot under the pointer: what a click would ask for.
+  const [aim, setAim] = useState<number | null>(null);
+  const length = to - from;
+  const free = (start: number) => known && start >= (now ?? 0) - SLOT && !day.some((b) => b.from < start + length && start < b.to);
+
+  function startAt(e: React.MouseEvent<HTMLElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    const minute = open + ((e.clientX - box.left) / box.width) * (close - open);
+    return Math.max(open, Math.min(Math.round(minute / SLOT) * SLOT, close - length));
+  }
+
+  return (
+    <div className="fp-sched-line">
+      <div className="fp-sched-track" data-known={known || undefined} style={place(open, close)} />
+      {now !== null && now > open && <div className="fp-sched-past" style={place(open, Math.min(now, close))} />}
+      {/* From the keyboard there's no pointer to read, so it takes the time already chosen. */}
+      <button
+        type="button"
+        aria-label={`Pick a time in ${space.name}`}
+        className="fp-sched-pick"
+        style={place(open, close)}
+        onPointerMove={(e) => setAim(startAt(e))}
+        onPointerLeave={() => setAim(null)}
+        onClick={(e) => onPick(e.detail === 0 ? from : startAt(e))}
+      />
+      {day.map((b) => (
+        <div key={b.id} className="fp-sched-block" data-mine={b.mine || undefined} style={place(b.from, b.to)} title={`${b.mine ? 'Your booking' : 'Booked'}, ${formatRange(b.from, b.to)}`}>
+          <span><b>{b.mine ? 'Yours' : 'Booked'}</b><small>{formatRange(b.from, b.to)}</small></span>
+        </div>
+      ))}
+      {known && (picked || !day.some((b) => b.from < to && from < b.to)) && <div className="fp-sched-slot" data-picked={picked || undefined} style={place(from, to)} />}
+      {aim !== null && free(aim) && !(picked && aim === from) && <div className="fp-sched-aim" style={place(aim, aim + length)}><span>{formatTime(aim)}</span></div>}
     </div>
   );
 }
