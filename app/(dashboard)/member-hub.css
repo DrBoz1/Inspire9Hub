@@ -55,11 +55,9 @@ html.dark:has(.hub-shell) { --color-slate-700: #4a4442; --color-slate-800: #3531
   overflow: hidden; color: var(--hub-ink);
 }
 .dark .hub-sidebar [data-slot="sidebar-inner"] { background: var(--hub-side); border-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.hub-sidebar-header { padding: 29px 24px 24px; }
 .hub-brand { display: flex; align-items: center; flex-direction: column; gap: 10px; width: 100%; }
 .hub-brand-caption { color: var(--hub-muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
 .hub-sidebar-content { padding: 9px 12px 16px; gap: 28px; scrollbar-width: none; }
-.hub-nav-label { padding: 0 12px; margin-bottom: 9px; color: var(--hub-muted); font-size: 9px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
 .hub-nav-link { height: 43px; border-radius: 11px; padding: 0 12px; gap: 12px; color: var(--hub-muted); font-size: 12px; font-weight: 400; transition: background .18s, color .18s, box-shadow .18s; }
 .hub-nav-link:hover { background: #ffffff90; color: var(--hub-ink); }
 .hub-nav-link[data-active="true"] { background: linear-gradient(120deg, #fff, #ffffff8c); color: var(--hub-red); font-weight: 500; box-shadow: 0 2px 5px #2a1f1f08, inset 0 0 0 1px #fff; }
@@ -68,20 +66,13 @@ html.dark:has(.hub-shell) { --color-slate-700: #4a4442; --color-slate-800: #3531
 .hub-location-card { display: block; margin: auto 1px 0; padding: 14px; border-radius: 14px; border: 1px solid #efd7d8; background: linear-gradient(135deg, #fdf1f1, #fbf8f7); color: #7a3437; transition: border-color .2s, background .2s; }
 .hub-location-card:hover { border-color: #e3b7b9; background: #fcebeb; }
 .dark .hub-location-card { background: var(--hub-paper); border-color: transparent; color: var(--hub-ink); }.dark .hub-location-card:hover { background: var(--hub-soft); }
-.hub-location-top { display: flex; justify-content: space-between; gap: 6px; font-size: 9px; }.hub-location-top > span { display: flex; gap: 5px; align-items: center; }
 .hub-plan-preview { width: 100%; height: auto; margin: 18px auto 15px; }
-.hub-location-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; }.hub-location-bottom strong { display: block; font-weight: 500; font-size: 12px; }.hub-location-bottom div > span { display: block; font-size: 10px; margin-top: 3px; opacity: .8; }
-.hub-round-arrow { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #dcb3b580; border-radius: 50%; }
-.hub-sidebar-footer { padding: 15px 16px; flex-direction: row; align-items: center; gap: 5px; border-top: 1px solid var(--hub-line); }
-.hub-member { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }.hub-avatar { background: #fbe3e4; color: #b4161c; font-size: 11px; }.dark .hub-avatar { background: #35312f; color: #f3efed; }
-.hub-member-copy { min-width: 0; }.hub-member-copy strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 500; }.hub-member-copy > span { display: flex; align-items: center; gap: 5px; margin-top: 4px; color: var(--hub-muted, #6f6a68); font-size: 9px; }
-.hub-member-copy i, .hub-status-dot { display: inline-block; height: 5px; width: 5px; background: var(--hub-amber, #9a600f); border-radius: 50%; flex-shrink: 0; }.hub-member-copy i[data-active="true"], .hub-status-dot[data-active="true"] { background: var(--hub-green, #2f7d52); }
+.hub-avatar { background: #fbe3e4; color: #b4161c; font-size: 11px; }.dark .hub-avatar { background: #35312f; color: #f3efed; }
+.hub-status-dot { display: inline-block; height: 5px; width: 5px; background: var(--hub-amber, #9a600f); border-radius: 50%; flex-shrink: 0; }.hub-status-dot[data-active="true"] { background: var(--hub-green, #2f7d52); }
 .hub-logout { display: grid; place-items: center; width: 30px; height: 34px; color: var(--hub-muted, #6f6a68); border-radius: 8px; }.hub-logout:hover { color: var(--hub-red, #e31e24); background: #e31e240d; }
-[data-collapsible="icon"] .hub-sidebar-header { padding: 26px 8px; align-items: center; }
 [data-collapsible="icon"] .hub-sidebar-content { padding: 24px 10px 16px; gap: 20px; }
 /* Collapsed, each button is a fixed 32px square in a wider track, so it needs centring rather than sitting at the left edge. */
 [data-collapsible="icon"] .hub-nav-link { margin-inline: auto; }
-[data-collapsible="icon"] .hub-sidebar-footer { flex-direction: column; padding: 12px 5px; gap: 9px; }
 [data-mobile="true"]:has(.hub-brand) { background: #f6f5f4; color: #1f1d1d; --hub-muted: #6f6a68; --hub-ink: #1f1d1d; --hub-line: #e8e4e2; --hub-soft: #f3f0ee; --hub-red: #e31e24; --hub-green: #2f7d52; --hub-amber: #9a600f; }
 .dark [data-mobile="true"]:has(.hub-brand) { background: #252221; color: #f3efed; --hub-muted: #aea6a2; --hub-ink: #f3efed; --hub-line: #383331; --hub-soft: #35312f; --hub-red: #ff6c6f; --hub-green: #6fcf97; --hub-amber: #e3a54a; }
 /* Both sidebars, sized to fit without scrolling. Classes sit on the parts themselves because the phone menu drops the sidebar's own class. */
@@ -122,6 +113,43 @@ html.dark:has(.hub-shell) { --color-slate-700: #4a4442; --color-slate-800: #3531
 [data-mobile="true"] .hub-side-link.hub-nav-link { height: 44px; font-size: 15px; }
 [data-mobile="true"] .hub-side-out.hub-logout { width: 44px; height: 44px; }
 @media (prefers-reduced-motion: reduce) { .hub-side-words, .hub-side-label::after { transition: none; } }
+/* Members have fewer pages than staff, so theirs tightens up later (admin.css has staff's). */
+@media (max-height: 759px) {
+  :where(:root:not(:has(.admin-shell))) .hub-side-head { height: 104px; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-brand { gap: 5px; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-logo { width: 102px; height: 54px; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-nav.hub-sidebar-content { gap: 8px; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-list { gap: 2px; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-link.hub-nav-link { height: 36px; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-foot { padding-block: 11px; }
+  :where(:root:not(:has(.admin-shell))) [data-collapsible="icon"] .hub-side-link.hub-nav-link { min-height: 36px; }
+  :where(:root:not(:has(.admin-shell))) [data-collapsible="icon"] .hub-side-nav.hub-sidebar-content { padding-bottom: 2px; }
+  :where(:root:not(:has(.admin-shell))) [data-collapsible="icon"] .hub-side-foot { gap: 0; padding-block: 4px; }
+}
+@media (max-height: 619px) {
+  :where(:root:not(:has(.admin-shell))) .hub-side-head { height: 72px; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-caption { display: none; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-logo { width: 95px; height: 50px; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-nav.hub-sidebar-content { gap: 0; padding-block: 2px 4px; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-group:first-child .hub-side-label { display: none; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-label { height: 13px; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-label .hub-side-words { display: none; }
+  :where(:root:not(:has(.admin-shell))) .hub-side-label::after { right: 10px; width: auto; opacity: .7; }
+}
+/* Something still to do */
+.hub-side-todo { flex-shrink: 0; margin-left: auto; padding: 0 9px; border-radius: 10px; background: #d5181e; color: #fff; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; }
+[data-collapsible="icon"] .hub-side-todo { position: absolute; top: 5px; right: 4px; width: 9px; height: 9px; padding: 0; overflow: hidden; border-radius: 50%; color: transparent; box-shadow: 0 0 0 2px var(--todo-under, #fbf9f9); }
+.dark .hub-side-todo { --todo-under: var(--hub-side); }
+/* The card at the bottom: the floor plan, or the next step for someone who can't book yet. */
+.hub-side-card.hub-location-card { flex-shrink: 0; margin: auto 0 0; padding: 14px; }
+.hub-side-card > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hub-side-card b { display: block; font-size: 13.5px; font-weight: 500; }
+.hub-side-card small { display: block; margin-top: 1px; font-size: 12px; line-height: 1.4; }
+.hub-side-card svg.hub-plan-preview { display: block; width: 100%; height: auto; margin: 0 0 12px; }
+.hub-side-card > div > svg { flex-shrink: 0; }
+/* The drawing goes first when the window's short, then the card, never a page. */
+@media (max-height: 859px) { .hub-side-card svg.hub-plan-preview { display: none; } .hub-side-card.hub-location-card { padding: 11px 14px; } }
+@media (max-height: 659px) { .hub-side-card.hub-location-card { display: none; } }
 .hub-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
 .hub-eyebrow { font-size: 9px; font-weight: 500; letter-spacing: .14em; line-height: 1.6; text-transform: uppercase; color: var(--hub-muted); }
 .hub-page-heading h1 { font-size: clamp(26px, 2.4vw, 38px); font-weight: 500; letter-spacing: -.055em; line-height: 1.3; margin-top: 7px; }
