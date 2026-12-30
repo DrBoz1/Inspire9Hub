@@ -8,6 +8,7 @@ import { formatLongDay, greetingFor } from "@/lib/admin-dashboard";
 import { renewalNotice } from "@/lib/billing/state";
 import { comingUp, hoursLine, roomsMoment, roomStates, type HomeData } from "@/lib/member-home";
 import { GettingStarted, NextVisit, NothingBooked } from "./OverviewHero";
+import { RoomCards } from "./RoomCards";
 
 /** The page follows the clock, so "In 40 minutes" counts down and a finished booking gives way to the next. */
 export function Overview({ data }: { data: HomeData }) {
@@ -45,6 +46,8 @@ export function OverviewView({ data, now }: { data: HomeData; now: Date }) {
       {next ? <NextVisit booking={next} all={ahead} photo={data.rooms.find((r) => r.planId !== null && r.planId === next.planId)?.image ?? null} now={now} />
         : ready ? <NothingBooked rooms={rooms} word={moment.word} />
         : <GettingStarted sent={data.induction === "under_review"} />}
+
+      <RoomCards rooms={rooms} word={moment.word} discount={data.plan?.discount ?? 0} />
 
       <div className="hub-home-columns">
         <section className="hub-surface hub-home-card" aria-labelledby="home-notices">

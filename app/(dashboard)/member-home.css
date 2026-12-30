@@ -49,6 +49,25 @@
 .hub-home-steps strong { display: block; font-size: 15px; font-weight: 500; letter-spacing: -.015em; }
 .hub-home-steps small { color: var(--hub-muted); font-size: 13px; line-height: 1.45; }
 
+/* Rooms, as themselves */
+.hub-home-rooms { margin-bottom: 34px; }
+.hub-home-rooms > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+.hub-home-rooms h2 { font-size: 22px; font-weight: 500; letter-spacing: -.035em; }
+.hub-home-rooms > header a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: var(--hub-muted); font-size: 13px; }
+.hub-home-rooms > header a:hover { color: var(--hub-ink); }
+.hub-home-rooms ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px 16px; }
+.hub-home-rooms li a { display: block; border-radius: 17px; }
+.hub-home-photo { position: relative; display: block; aspect-ratio: 5 / 4; margin-bottom: 12px; overflow: hidden; border-radius: 17px; background: var(--hub-soft); }
+.hub-home-photo img { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.hub-home-rooms li a:hover img { transform: scale(1.04); }
+.hub-home-photo > span { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 0 11px; border-radius: 16px; background: #1f1d1dd9; color: #fff; font-size: 12.5px; font-weight: 500; }
+.hub-home-photo > span[data-free] { background: #fff; color: #1f1d1d; }
+.hub-home-photo > span[data-free]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2f7d52; }
+.hub-home-rooms strong { display: block; padding: 0 3px; font-size: 16px; font-weight: 500; letter-spacing: -.02em; }
+.hub-home-facts { display: flex; justify-content: space-between; gap: 10px; margin-top: 2px; padding: 0 3px; color: var(--hub-muted); font-size: 13px; }
+.hub-home-facts b { color: var(--hub-ink); font-weight: 500; }
+.hub-home-rooms > p { margin-top: 14px; color: var(--hub-muted); font-size: 13px; }
+
 /* Below them */
 .hub-home-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 20px; }
 .hub-home-columns > div { display: grid; gap: 20px; min-width: 0; }
@@ -76,7 +95,11 @@
   .hub-home-hero h2 { font-size: 40px; }
   .hub-home .hub-home-hero .hub-button { width: 100%; }
   .hub-home-aside { padding: 20px; }
+  /* Swiped sideways, with the next one peeking in. */
+  .hub-home-rooms ul { display: flex; gap: 12px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 16px; scrollbar-width: none; }
+  .hub-home-rooms li { flex: 0 0 72%; scroll-snap-align: start; }
   .hub-home-card > header { min-height: 52px; padding: 12px 18px 0; }
   .hub-home-notices { padding: 4px 18px 8px; }
   .hub-home-quiet { padding: 4px 18px 20px; }
 }
+@media (prefers-reduced-motion: reduce) { .hub-home-photo img { transition: none; } }
