@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ArrowUpRight, ChevronRight, Megaphone, Plus } from "lucide-react";
 import { AdminEmpty } from "@/components/admin/AdminEmpty";
+import { TypeIcon } from "@/components/notice-item";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminSegmented } from "@/components/admin/AdminToolbar";
 import {
@@ -21,7 +22,6 @@ import {
 } from "@/lib/admin-announcements";
 import { getAnnouncementType } from "@/lib/announcement-types";
 import { archiveAnnouncement, deleteAnnouncement, postAnnouncementAgain, saveAnnouncement } from "./actions";
-import { TypeIcon } from "./Noticeboard";
 import { NoticePanel, type AnnouncementActions, type Place } from "./NoticePanel";
 
 const SERVER_ACTIONS: AnnouncementActions = { save: saveAnnouncement, archive: archiveAnnouncement, again: postAnnouncementAgain, remove: deleteAnnouncement };

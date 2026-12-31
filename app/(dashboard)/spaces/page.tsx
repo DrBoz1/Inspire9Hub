@@ -10,7 +10,8 @@ export const metadata: Metadata = {
   title: "Floor Plan | Inspire9 Hub",
 };
 
-export default async function SpacesPage() {
+export default async function SpacesPage({ searchParams }: { searchParams: Promise<{ space?: string | string[] }> }) {
+  const { space } = await searchParams;
   const supabase = await createClient();
   const user = await getCurrentUser();
 
@@ -32,7 +33,7 @@ export default async function SpacesPage() {
   const discount = user ? await memberDiscountPercent(user.id) : 0;
 
   return (
-    <div className="hub-spaces-page">
+    <div className="hub-spaces">
       <SpacesHeading />
 
       {/* The map fills the remaining member-area height, including on mobile. */}
@@ -40,6 +41,7 @@ export default async function SpacesPage() {
         <BookingMap
           workspaces={withMemberRates((roomsRes.data ?? []) as WorkspaceRow[], discount)}
           memberName={memberName}
+          openSpace={typeof space === "string" ? space : null}
           roomsError={roomsRes.error ? "Couldn’t load the rooms. Refresh the page to try again." : null}
         />
       </div>

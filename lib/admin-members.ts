@@ -18,7 +18,8 @@ const num = (value: number | string | null | undefined) => {
 /** A booking that went ahead, or will. */
 export type Visit = { start: string; end: string; room: string };
 
-export type MemberRow = {
+/** Who someone is and whether they can come in: all the member panel needs to open. */
+export type MemberIdentity = {
   id: string;
   name: string;
   email: string | null;
@@ -26,6 +27,9 @@ export type MemberRow = {
   mobile: string | null;
   status: string;
   induction: InductionStage;
+};
+
+export type MemberRow = MemberIdentity & {
   /** Everything booked today, finished or not, in time order. */
   today: Visit[];
   /** The booking they're in, or their next one. */
@@ -35,7 +39,7 @@ export type MemberRow = {
 };
 
 type RawVisit = { start_date_time: string; end_date_time: string; workspaces?: Maybe<{ name?: string | null }> };
-export type RawMember = {
+export type RawMemberIdentity = {
   id: string;
   full_name?: string | null;
   email?: string | null;
@@ -43,6 +47,8 @@ export type RawMember = {
   mobile_number?: string | null;
   member_status?: string | null;
   induction_status?: string | null;
+};
+export type RawMember = RawMemberIdentity & {
   today?: RawVisit[] | null;
   next?: Maybe<RawVisit>;
   last?: Maybe<RawVisit>;
@@ -51,7 +57,7 @@ export type RawMember = {
 const toVisit = (v: RawVisit): Visit => ({ start: v.start_date_time, end: v.end_date_time, room: clean(one(v.workspaces)?.name) ?? "Room" });
 const oneVisit = (v: Maybe<RawVisit>) => { const visit = one(v); return visit ? toVisit(visit) : null; };
 
-export function toMemberRow(row: RawMember): MemberRow {
+export function toMemberIdentity(row: RawMemberIdentity): MemberIdentity {
   return {
     id: row.id,
     name: clean(row.full_name) ?? "New member",
@@ -60,6 +66,12 @@ export function toMemberRow(row: RawMember): MemberRow {
     mobile: clean(row.mobile_number),
     status: clean(row.member_status) ?? "Inactive",
     induction: inductionStage(row.induction_status),
+  };
+}
+
+export function toMemberRow(row: RawMember): MemberRow {
+  return {
+    ...toMemberIdentity(row),
     today: (row.today ?? []).map(toVisit),
     next: oneVisit(row.next),
     last: oneVisit(row.last),

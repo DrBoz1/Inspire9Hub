@@ -41,7 +41,7 @@ export function TopBar({ date, onDateChange, view, onViewChange, sidebarOpen, on
     // Its own provider: nesting inside the dashboard's is harmless, and it means
     // the map still renders if it is ever mounted outside that layout.
     <TooltipProvider delayDuration={300}>
-    <header className="hub-map-topbar flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-slate-100 bg-white px-3 py-2 @xl:gap-x-4 @xl:px-4 dark:border-slate-800 dark:bg-slate-900">
+    <header className="hub-map-topbar flex min-h-[68px] shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-3 py-3 @xl:gap-x-4 @xl:px-5">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {showSidebarToggle && (
         <Tooltip>
@@ -49,7 +49,7 @@ export function TopBar({ date, onDateChange, view, onViewChange, sidebarOpen, on
             <Button
               variant="ghost"
               size="sm"
-              className="inline-flex h-9 w-auto shrink-0 gap-2 rounded-lg px-2.5"
+              className="inline-flex h-11 w-auto shrink-0 gap-2.5 rounded-[10px] px-3.5 aria-pressed:bg-(--hub-soft)"
               aria-label={sidebarOpen ? "Hide space list" : "Show space list"}
               aria-pressed={sidebarOpen}
               onClick={onToggleSidebar}
@@ -59,7 +59,7 @@ export function TopBar({ date, onDateChange, view, onViewChange, sidebarOpen, on
               ) : (
                 <PanelLeftOpen className="h-4 w-4" />
               )}
-              <span className="hidden text-xs font-medium @xl:inline">Browse spaces</span>
+              <span className="hidden text-[13.5px] font-medium @xl:inline">Browse the list</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>{sidebarOpen ? "Hide space list" : "Show space list"}</TooltipContent>
@@ -67,7 +67,7 @@ export function TopBar({ date, onDateChange, view, onViewChange, sidebarOpen, on
         )}
 
         {/* Which floor — genuine context, not branding */}
-        <span className="hidden truncate text-[13px] font-medium text-slate-500 @4xl:block dark:text-slate-400">
+        <span className="hidden truncate text-[13.5px] text-(--hub-muted) @4xl:block">
           Level 1
         </span>
       </div>
@@ -79,7 +79,7 @@ export function TopBar({ date, onDateChange, view, onViewChange, sidebarOpen, on
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-lg"
+              className="h-11 w-9 rounded-[10px] @xl:w-11"
               aria-label="Previous day"
               onClick={() => onDateChange(addDays(date, -1))}
             >
@@ -93,15 +93,15 @@ export function TopBar({ date, onDateChange, view, onViewChange, sidebarOpen, on
           <PopoverTrigger asChild>
             <Button
               variant="outline"
-              className="h-9 gap-2 rounded-lg px-3 font-semibold tabular-nums"
+              className="h-11 gap-2.5 rounded-[10px] border-(--hub-line) bg-(--hub-paper) px-3 font-medium @xl:px-4 tabular-nums dark:border-transparent dark:bg-(--hub-soft)"
             >
-              <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
-              <span className="hidden whitespace-nowrap text-[13px] @xl:inline">
+              <CalendarDays className="h-4 w-4 text-(--hub-muted)" />
+              <span className="hidden whitespace-nowrap text-[14px] @xl:inline">
                 {rel ? `${rel} · ` : ""}
                 {formatDateLong(date)}
               </span>
               {/* Narrow maps get the short form -- "Today" or "Fri 11 Sep". */}
-              <span className="whitespace-nowrap text-[13px] @xl:hidden">
+              <span className="whitespace-nowrap text-[14px] @xl:hidden">
                 {rel ?? formatDateShort(date)}
               </span>
             </Button>
@@ -122,7 +122,7 @@ export function TopBar({ date, onDateChange, view, onViewChange, sidebarOpen, on
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-lg"
+              className="h-11 w-9 rounded-[10px] @xl:w-11"
               aria-label="Next day"
               onClick={() => onDateChange(addDays(date, 1))}
             >
@@ -137,7 +137,7 @@ export function TopBar({ date, onDateChange, view, onViewChange, sidebarOpen, on
           variant="ghost"
           disabled={isToday}
           onClick={() => onDateChange(todayKey())}
-          className={`ml-1 hidden h-8 rounded-lg px-2.5 text-[12px] font-bold text-[#E31E24] hover:text-[#E31E24] dark:text-[#ff5a5f] dark:hover:text-[#ff5a5f] @3xl:block ${
+          className={`ml-1 hidden h-11 rounded-[10px] px-3 text-[13.5px] font-medium text-(--hub-red) hover:text-(--hub-red) @3xl:block ${
             isToday ? "invisible" : ""
           }`}
         >
@@ -150,7 +150,7 @@ export function TopBar({ date, onDateChange, view, onViewChange, sidebarOpen, on
         {/* A two-way switch, not tabs: tabs promise tab panels, and the map and
             schedule are drawn elsewhere, so screen readers were pointed at a
             panel that didn't exist. Same look as before. */}
-        <div role="group" aria-label="View" className="inline-flex h-9 w-fit items-center rounded-lg bg-muted p-0.75 text-muted-foreground">
+        <div role="group" aria-label="View" className="inline-flex h-11 w-fit items-center rounded-xl bg-(--hub-soft) p-1">
           {([
             { value: "map", label: "Map", Icon: MapIcon },
             { value: "schedule", label: "Schedule", Icon: LayoutGrid },
@@ -161,9 +161,9 @@ export function TopBar({ date, onDateChange, view, onViewChange, sidebarOpen, on
               aria-pressed={view === value}
               aria-label={`${label} view`}
               onClick={() => onViewChange(value as ViewMode)}
-              className="inline-flex h-full items-center justify-center gap-1.5 rounded-md border border-transparent px-3 text-[13px] font-semibold whitespace-nowrap text-foreground/60 transition-all hover:text-foreground focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm dark:text-muted-foreground dark:hover:text-foreground dark:aria-pressed:border-input dark:aria-pressed:bg-input/30 dark:aria-pressed:text-foreground"
+              className="inline-flex h-full items-center justify-center cursor-pointer gap-2 rounded-[9px] px-3.5 text-[13.5px] @xl:px-4 whitespace-nowrap text-(--hub-muted) transition-colors hover:text-(--hub-ink) aria-pressed:bg-(--hub-lift) aria-pressed:font-medium aria-pressed:text-(--hub-ink) aria-pressed:shadow-sm dark:aria-pressed:shadow-none"
             >
-              <Icon className="h-3.5 w-3.5" aria-hidden />
+              <Icon className="h-4 w-4" aria-hidden />
               <span className="hidden @xl:inline">{label}</span>
             </button>
           ))}

@@ -2,9 +2,9 @@ import React from 'react';
 import type { Availability } from '../booking/types';
 
 export const STATUS_LABEL: Record<Availability, string> = {
-  available: 'Available',
+  available: 'Free',
   partial: 'Partly booked',
-  booked: 'Fully booked',
+  booked: 'Taken',
   mine: 'Your booking',
   closed: 'Not bookable',
   unknown: 'Availability unknown',
@@ -41,8 +41,8 @@ export const STATUS_TEXTURE: Record<Availability, string> = {
   partial:
     'repeating-linear-gradient(45deg, rgb(194 116 10 / .5) 0 1px, transparent 1px 6px)',
   booked:
-    'repeating-linear-gradient(45deg, rgb(91 102 112 / .45) 0 1px, transparent 1px 6px),' +
-    'repeating-linear-gradient(-45deg, rgb(91 102 112 / .45) 0 1px, transparent 1px 6px)',
+    'repeating-linear-gradient(45deg, rgb(133 123 119 / .5) 0 1px, transparent 1px 6px),' +
+    'repeating-linear-gradient(-45deg, rgb(133 123 119 / .5) 0 1px, transparent 1px 6px)',
   mine: 'none',
   closed: 'none',
   unknown: 'none',
@@ -52,7 +52,7 @@ export function StatusPill({ status, children }: { status: Availability; childre
   const s = STATUS_STYLE[status];
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-semibold"
+      className="inline-flex min-h-[28px] items-center gap-2 rounded-full px-3 text-[13px] font-medium"
       style={{ background: s.bg, color: s.fg }}
     >
       <span
@@ -71,7 +71,7 @@ export function StatusSwatch({ status, size = 14 }: { status: Availability; size
   return (
     <span
       aria-hidden
-      className="inline-block shrink-0"
+      className="fp-swatch inline-block"
       style={{
         width: size,
         height: size,
@@ -90,9 +90,9 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = 'quiet', size = 'md', className = '', ...rest }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-1.5 font-semibold transition-colors ' +
-    'disabled:cursor-not-allowed disabled:opacity-55 rounded-md whitespace-nowrap';
-  const sizes = size === 'sm' ? 'h-8 px-2.5 text-[13px]' : 'h-10 px-3.5 text-[14px]';
+    'inline-flex cursor-pointer items-center justify-center gap-1.5 font-medium transition-colors ' +
+    'disabled:cursor-not-allowed disabled:opacity-55 rounded-[10px] whitespace-nowrap';
+  const sizes = size === 'sm' ? 'h-9 px-3 text-[13px]' : 'h-12 px-4 text-[14.5px]';
   const variants: Record<string, string> = {
     primary: 'text-white bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] active:bg-[var(--color-brand-press)]',
     ghost:
@@ -112,10 +112,10 @@ export function Chip({
     <button
       aria-pressed={active}
       className={
-        'inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-[12px] font-semibold ' +
+        'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] ' +
         'border transition-colors whitespace-nowrap ' +
         (active
-          ? 'border-[var(--color-brand)] bg-[var(--color-brand-wash)] text-[var(--color-brand)] '
+          ? 'border-[var(--color-ink-900)] bg-[var(--color-ink-900)] text-[var(--color-paper)] '
           : 'border-[var(--color-border)] bg-[var(--color-surface-0)] text-[var(--color-ink-600)] hover:bg-[var(--color-surface-2)] ') +
         className
       }

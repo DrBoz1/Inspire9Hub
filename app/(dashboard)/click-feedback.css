@@ -6,7 +6,6 @@
 :is(.hub-shell, .hub-dialog, [data-slot="sheet-content"]) button:active:not(:disabled, .hub-spaces-map *) { opacity: .7; }
 
 /* Waiting: a line travels under the header, whatever was clicked. The short delay keeps quick pages from flashing. */
-.hub-header { position: relative; }
 html:has([data-pending]) .hub-header::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--hub-red), transparent) 50% 0 / 40% 100% no-repeat; animation: hub-travel 1.1s linear infinite, hub-appear .2s .12s both; }
 button[data-pending] { cursor: progress; animation: hub-waiting .7s .12s ease-in-out infinite alternate; }
 

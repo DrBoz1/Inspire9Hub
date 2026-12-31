@@ -5,5 +5,5 @@ import { loadMemberships } from "./memberships-data";
 export const metadata: Metadata = { title: "Memberships | Inspire9 Hub" };
 
 export default async function MembershipsPage() {
-  return <MembershipsView data={await loadMemberships()} now={new Date()} />;
+  return <MembershipsView data={await loadMemberships()} />;
 }

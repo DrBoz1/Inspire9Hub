@@ -9,6 +9,7 @@ import {
   bookingsOnDay, formatDateLong, formatDuration, formatRange, formatTime, nextAvailableStart,
   openingFor, splitISO, todayKey, validateBooking, SLOT,
 } from '../booking/time';
+import { SpacePhoto } from '@/components/space-photo';
 import { Button, StatusPill } from './ui';
 
 const KIND_ICON: Record<SpaceKind, React.ComponentType<{ size?: number }>> = {
@@ -51,12 +52,18 @@ interface Props {
   onDismissConfirmation: () => void;
   /** 'rail' docks beside the map; 'sheet' is the mobile bottom sheet. */
   variant?: 'rail' | 'sheet';
+  /** The room's own photo, when it has one. */
+  photo?: string | null;
+  /** What the member's plan takes off, already in the price shown. */
+  discount?: number;
+  /** False when the only description is the drawing's, about a room that has since been renamed. */
+  describe?: boolean;
 }
 
 export function BookingPanel({
   space, status, date, from, to, bookings, memberName, bookingEnabled, dayStatus, bookingState, bookError,
   onClose, onChangeWindow, onBook, onCancel, justBooked, onDismissConfirmation,
-  variant = 'rail',
+  variant = 'rail', photo = null, discount = 0, describe = true,
 }: Props) {
   const Icon = KIND_ICON[space.kind];
   // A desk is sold as a day pass: opening to closing, one price, nothing to choose.
@@ -98,12 +105,12 @@ export function BookingPanel({
     : space.ratePerHour === undefined
       ? null
       : Math.round(space.ratePerHour * (duration / 60) * 100) / 100;
-  const costLabel = cost === null ? '' : ` · $${Number.isInteger(cost) ? cost : cost.toFixed(2)}`;
+  const costLabel = cost === null ? '' : `, $${Number.isInteger(cost) ? cost : cost.toFixed(2)}`;
   const step = space.minMinutes && space.minMinutes >= 60 ? 30 : SLOT;
 
   if (justBooked) {
     return (
-      <PanelShell onClose={onClose} space={space} status="mine" Icon={Icon} variant={variant}>
+      <PanelShell onClose={onClose} space={space} status="mine" Icon={Icon} variant={variant} photo={photo}>
         <div className="p-4">
           <div
             className="flex h-10 w-10 items-center justify-center rounded-full"
@@ -139,12 +146,12 @@ export function BookingPanel({
   }
 
   return (
-    <PanelShell onClose={onClose} space={space} status={status} Icon={Icon} variant={variant}>
+    <PanelShell onClose={onClose} space={space} status={status} Icon={Icon} variant={variant} photo={photo}>
       <div className="i9-scroll min-h-0 flex-1 overflow-y-auto">
         {error && error.code === 'conflict' && (
           <div
-            className="m-3 rounded-md p-3"
-            style={{ background: 'var(--color-danger-wash)', borderLeft: '3px solid var(--color-danger)' }}
+            className="mx-5 mb-4 rounded-xl p-4"
+            style={{ background: 'var(--color-danger-wash)' }}
           >
             <p
               className="flex items-center gap-1.5 text-[14px] font-semibold"
@@ -170,8 +177,8 @@ export function BookingPanel({
         )}
         {error && error.code !== 'conflict' && (
           <div
-            className="m-3 rounded-md p-3"
-            style={{ background: 'var(--color-warn-wash)', borderLeft: '3px solid var(--color-warn-ink)' }}
+            className="mx-5 mb-4 rounded-xl p-4"
+            style={{ background: 'var(--color-warn-wash)' }}
           >
             <p className="text-[13px] font-medium" style={{ color: 'var(--color-warn-ink)' }}>
               {error.message}
@@ -199,86 +206,51 @@ export function BookingPanel({
           </div>
         )}
 
-        <div className="px-4 py-3">
-          <p className="text-[13px]" style={{ color: 'var(--color-ink-700)' }}>
-            {space.description}
-          </p>
-          <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
-            <Meta label="Capacity" value={`${space.capacity} ${space.capacity === 1 ? 'person' : 'people'}`} />
-            <Meta label="Zone" value={space.zone} />
-            <Meta label="Reference" value={space.code} mono />
-            {/* No room behind it, so no real price. */}
-            {!space.unlinked && (
-              <Meta
-                label="Rate"
-                value={
-                  dayPass
-                    ? `$${space.ratePerDay} a day`
-                    : space.kind === 'desk'
-                      ? 'Not on sale'
-                      : space.ratePerHour
-                        ? `$${space.ratePerHour}/hr`
-                        : 'Included'
-                }
-              />
-            )}
-          </dl>
+        <div className="px-5 pb-4">
+          {space.bookable && (
+            <p className="fp-price">
+              {space.ratePerDay !== undefined || space.ratePerHour ? <><b>${dayPass ? space.ratePerDay : space.ratePerHour}</b>{dayPass ? 'a day' : 'an hour'}{discount > 0 && `, with ${discount}% off`}</> : 'Included with your membership'}
+            </p>
+          )}
         </div>
 
-        {space.amenities.length > 0 && (
-          <div className="border-t px-4 py-3" style={{ borderColor: 'var(--color-border-subtle)' }}>
-            <p className="eyebrow">In this space</p>
-            <ul className="mt-1.5 flex flex-wrap gap-1.5">
-              {space.amenities.map((a) => (
-                <li
-                  key={a}
-                  className="rounded border px-1.5 py-0.5 text-[12px]"
-                  style={{ borderColor: 'var(--color-border)', color: 'var(--color-ink-600)' }}
-                >
-                  {AMENITY_LABELS[a]}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
         {space.bookable && dayPass && (
-          <div className="border-t px-4 py-3" style={{ borderColor: 'var(--color-border-subtle)' }}>
+          <div className="border-t px-5 py-4" style={{ borderColor: 'var(--color-border-subtle)' }}>
             <p className="eyebrow">When</p>
             <div className="mt-1.5 flex items-center gap-2">
               <Clock size={15} aria-hidden style={{ color: 'var(--color-ink-500)' }} />
-              <span className="tnum text-[15px] font-semibold" style={{ color: 'var(--color-ink-900)' }}>
+              <span className="tnum text-[16px] font-medium" style={{ color: 'var(--color-ink-900)' }}>
                 {hours.open === null || hours.close === null ? 'Closed that day' : `All day · ${formatRange(hours.open, hours.close)}`}
               </span>
             </div>
-            <p className="mt-1.5 text-[13px]" style={{ color: 'var(--color-ink-500)' }}>
+            <p className="mt-1.5 text-[14px]" style={{ color: 'var(--color-ink-500)' }}>
               A day pass runs from opening to closing. Bought on the day itself, it starts from now.
             </p>
           </div>
         )}
 
         {space.bookable && !dayPass && (
-          <div className="border-t px-4 py-3" style={{ borderColor: 'var(--color-border-subtle)' }}>
+          <div className="border-t px-5 py-4" style={{ borderColor: 'var(--color-border-subtle)' }}>
             <p className="eyebrow">When</p>
             <div className="mt-1.5 flex items-center gap-2">
               <Clock size={15} aria-hidden style={{ color: 'var(--color-ink-500)' }} />
-              <span className="tnum text-[15px] font-semibold" style={{ color: 'var(--color-ink-900)' }}>
+              <span className="tnum text-[16px] font-medium" style={{ color: 'var(--color-ink-900)' }}>
                 {formatRange(from, to)}
               </span>
               <div
-                className="ml-auto flex items-center rounded-md border"
+                className="ml-auto flex items-center overflow-hidden rounded-[10px] border"
                 style={{ borderColor: 'var(--color-border)' }}
               >
                 <button
                   aria-label="Shorten booking"
                   onClick={() => onChangeWindow(from, Math.max(from + SLOT, to - step))}
-                  className="px-2 py-1.5 hover:bg-[var(--color-surface-2)]"
+                  className="grid size-10 cursor-pointer place-items-center hover:bg-[var(--color-surface-2)]"
                   style={{ color: 'var(--color-ink-600)' }}
                 >
                   <Minus size={14} />
                 </button>
                 <span
-                  className="tnum w-16 text-center text-[13px] font-semibold"
+                  className="tnum w-16 text-center text-[13.5px] font-medium"
                   style={{ color: 'var(--color-ink-700)' }}
                 >
                   {formatDuration(duration)}
@@ -286,7 +258,7 @@ export function BookingPanel({
                 <button
                   aria-label="Lengthen booking"
                   onClick={() => onChangeWindow(from, to + step)}
-                  className="px-2 py-1.5 hover:bg-[var(--color-surface-2)]"
+                  className="grid size-10 cursor-pointer place-items-center hover:bg-[var(--color-surface-2)]"
                   style={{ color: 'var(--color-ink-600)' }}
                 >
                   <Plus size={14} />
@@ -297,24 +269,53 @@ export function BookingPanel({
           </div>
         )}
 
+        <div className="border-t px-5 py-4" style={{ borderColor: 'var(--color-border-subtle)' }}>
+          {describe && (
+            <p className="mb-4 text-[14px] leading-[1.6]" style={{ color: 'var(--color-ink-600)' }}>
+              {space.description}
+            </p>
+          )}
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[14px]">
+            <Meta label="Capacity" value={`${space.capacity} ${space.capacity === 1 ? 'person' : 'people'}`} />
+            <Meta label="Where" value={space.zone} />
+          </dl>
+        </div>
+
+        {space.amenities.length > 0 && (
+          <div className="border-t px-5 py-4" style={{ borderColor: 'var(--color-border-subtle)' }}>
+            <p className="eyebrow">In this space</p>
+            <ul className="mt-2.5 flex flex-wrap gap-2">
+              {space.amenities.map((a) => (
+                <li
+                  key={a}
+                  className="rounded-full px-3 py-1 text-[13px]"
+                  style={{ background: 'var(--color-surface-2)', color: 'var(--color-ink-700)' }}
+                >
+                  {AMENITY_LABELS[a]}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div
-          className={`border-t px-4 py-3 ${space.unlinked ? 'hidden' : ''}`}
+          className={`border-t px-5 py-4 ${space.unlinked ? 'hidden' : ''}`}
           style={{ borderColor: 'var(--color-border-subtle)' }}
         >
           <p className="eyebrow">{formatDateLong(date)}</p>
           {/* Only say "nothing booked" once the day has loaded. */}
           {dayStatus !== 'ready' ? (
-            <p className="mt-1.5 text-[13px]" style={{ color: 'var(--color-ink-500)' }}>
+            <p className="mt-1.5 text-[14px]" style={{ color: 'var(--color-ink-500)' }}>
               {dayStatus === 'loading' ? 'Loading bookings…' : 'Couldn’t load this day’s bookings.'}
             </p>
           ) : dayBookings.length === 0 ? (
-            <p className="mt-1.5 text-[13px]" style={{ color: 'var(--color-ink-500)' }}>
+            <p className="mt-1.5 text-[14px]" style={{ color: 'var(--color-ink-500)' }}>
               Nothing booked all day.
             </p>
           ) : (
             <ul className="mt-1.5 space-y-1">
               {dayBookings.map((b) => (
-                <li key={b.id} className="flex items-center gap-2 text-[13px]">
+                <li key={b.id} className="flex items-center gap-2 text-[14px]">
                   <span
                     aria-hidden
                     className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -346,10 +347,10 @@ export function BookingPanel({
 
       {space.unlinked && (
         <div
-          className="shrink-0 border-t p-3"
+          className="shrink-0 border-t p-4"
           style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface-0)' }}
         >
-          <p className="text-[12.5px] leading-5" style={{ color: 'var(--color-ink-600)' }}>
+          <p className="text-[13.5px] leading-[1.55]" style={{ color: 'var(--color-ink-600)' }}>
             {space.name} isn’t open for booking yet.{' '}
             <a href="/bookings" className="font-semibold underline underline-offset-2" style={{ color: 'var(--color-brand)' }}>
               See rooms you can book
@@ -362,10 +363,10 @@ export function BookingPanel({
           or a room an admin has switched off. */}
       {!space.bookable && !space.unlinked && (
         <div
-          className="shrink-0 border-t p-3"
+          className="shrink-0 border-t p-4"
           style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface-0)' }}
         >
-          <p className="text-[12.5px] leading-5" style={{ color: 'var(--color-ink-600)' }}>
+          <p className="text-[13.5px] leading-[1.55]" style={{ color: 'var(--color-ink-600)' }}>
             {space.kind === 'desk'
               ? 'Day passes aren’t on sale yet.'
               : `${space.name} isn’t open for booking right now.`}{' '}
@@ -378,12 +379,12 @@ export function BookingPanel({
 
       {space.bookable && (
         <div
-          className="shrink-0 border-t p-3"
+          className="shrink-0 border-t p-4"
           style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface-0)' }}
         >
           {!bookingEnabled ? (
             <div
-              className="rounded-md px-3 py-2.5 text-[12.5px] leading-5"
+              className="rounded-md px-3 py-2.5 text-[13.5px] leading-[1.55]"
               style={{ background: 'var(--color-surface-2)', color: 'var(--color-ink-600)' }}
               role="status"
             >
@@ -399,7 +400,7 @@ export function BookingPanel({
               </Button>
             ) : (
               <div
-                className="rounded-md px-3 py-2.5 text-[12.5px] leading-5"
+                className="rounded-md px-3 py-2.5 text-[13.5px] leading-[1.55]"
                 style={{ background: 'var(--color-status-mine-wash)', color: 'var(--color-status-mine-ink)' }}
                 role="status"
               >
@@ -437,13 +438,13 @@ export function BookingPanel({
                       : error
                         ? 'Unavailable'
                         : dayPass
-                          ? `Day pass · $${space.ratePerDay}`
-                          : `Book · ${formatDuration(duration)}${costLabel}`}
+                          ? `Buy a day pass, $${space.ratePerDay}`
+                          : `Book ${formatRange(from, to)}${costLabel}`}
               </Button>
             </>
           )}
           {bookingEnabled && (
-            <p className="mt-1.5 text-center text-[12px]" style={{ color: 'var(--color-ink-500)' }}>
+            <p className="mt-2.5 text-center text-[13px]" style={{ color: 'var(--color-ink-500)' }}>
               Booking as {memberName}
               {date === todayKey() ? '' : ` for ${formatDateLong(date)}`}
             </p>
@@ -455,7 +456,7 @@ export function BookingPanel({
 }
 
 function PanelShell({
-  space, status, Icon, onClose, children, variant,
+  space, status, Icon, onClose, children, variant, photo,
 }: {
   space: Space;
   status: Availability;
@@ -463,13 +464,14 @@ function PanelShell({
   onClose: () => void;
   children: React.ReactNode;
   variant: 'rail' | 'sheet';
+  photo: string | null;
 }) {
   const sheet = variant === 'sheet';
   return (
     <aside
       className={
         sheet
-          ? 'pointer-events-auto flex max-h-full w-full flex-col rounded-t-xl border-t'
+          ? 'pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-t-[20px]'
           : 'flex h-full w-[380px] shrink-0 flex-col border-l'
       }
       style={{
@@ -479,64 +481,54 @@ function PanelShell({
       }}
       aria-label={`${space.name} details`}
     >
-      {sheet && (
-        <div className="flex justify-center pt-2" aria-hidden>
-          <span className="h-1 w-9 rounded-full" style={{ background: 'var(--color-border-strong)' }} />
+      {photo && (
+        <div className="fp-photo" data-sheet={sheet || undefined}>
+          <SpacePhoto src={photo} sizes="(max-width: 860px) 100vw, 380px" />
+          <button type="button" onClick={onClose} aria-label="Close details" className="fp-photo-close"><X size={17} /></button>
         </div>
       )}
-      <div
-        className="flex shrink-0 items-start gap-2.5 border-b p-3"
-        style={{ borderColor: 'var(--color-border-subtle)' }}
-      >
-        <span
-          aria-hidden
-          className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md"
-          style={{
-            background: `var(--color-cat-${space.kind}-wash, var(--color-surface-2))`,
-            color: `var(--color-cat-${space.kind}-ink, var(--color-ink-600))`,
-          }}
-        >
-          <Icon size={16} />
-        </span>
-        <div className="min-w-0 flex-1">
+      <div className="flex shrink-0 items-start gap-3 px-5 pt-5 pb-3">
+        {!photo && (
+          <span
+            aria-hidden
+            className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full"
+            style={{ background: 'var(--color-surface-2)', color: 'var(--color-ink-600)' }}
+          >
+            <Icon size={18} />
+          </span>
+        )}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h2
-            className="truncate text-[20px] font-semibold leading-tight"
+            className="min-w-0 truncate text-[22px] font-medium leading-tight tracking-[-.03em]"
             style={{ color: 'var(--color-ink-900)' }}
             tabIndex={-1}
           >
             {space.name}
           </h2>
-          <div className="mt-1">
-            <StatusPill status={status} />
-          </div>
+          <StatusPill status={status} />
         </div>
-        <button
-          onClick={onClose}
-          aria-label="Close details"
-          className="rounded p-1.5 hover:bg-[var(--color-surface-2)]"
-          style={{ color: 'var(--color-ink-500)' }}
-        >
-          <X size={16} />
-        </button>
+        {!photo && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close details"
+            className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:bg-[var(--color-surface-2)]"
+            style={{ color: 'var(--color-ink-500)' }}
+          >
+            <X size={17} />
+          </button>
+        )}
       </div>
       {children}
     </aside>
   );
 }
 
-function Meta({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="eyebrow">{label}</dt>
-      <dd
-        className="mt-0.5 text-[13px] font-medium"
-        style={{
-          color: 'var(--color-ink-700)',
-          fontFamily: mono ? 'var(--font-mono)' : undefined,
-        }}
-      >
-        {value}
-      </dd>
+      <dd className="mt-0.5" style={{ color: 'var(--color-ink-900)' }}>{value}</dd>
     </div>
   );
 }

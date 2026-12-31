@@ -5,7 +5,7 @@ import Image from "next/image";
 import { DEFAULT_ROOM_IMAGE } from "@/lib/constants";
 
 /** The hosts next.config.ts lets next/image shrink. It refuses anything else outright, taking the page with it. */
-const canShrink = (src: string) => /^https:\/\/(images\.unsplash\.com\/|[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/room-images\/)/.test(src);
+export const canShrink = (src: string) => /^https:\/\/(images\.unsplash\.com\/|[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/room-images\/)/.test(src);
 
 /**
  * A room's photo, filling whatever holds it. Uploads run to 5MB, so the page is

@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { Skeleton } from "@/components/ui/skeleton";
 import { STATUS_LABELS, dollars, scheduleHref } from "@/lib/admin-bookings";
 import { formatRange, hubDateKey } from "@/lib/admin-dashboard";
-import { canBook, passStatus, visitDay, type MemberDetails, type MemberRow } from "@/lib/admin-members";
+import { canBook, passStatus, visitDay, type MemberDetails, type MemberIdentity } from "@/lib/admin-members";
 import { renewalNotice } from "@/lib/billing/state";
 import { formatDateOnly, initialsOf } from "@/lib/member-forms";
 import { CallableText } from "../approvals/CallableText";
@@ -20,9 +20,9 @@ const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace
 const firstName = (name: string) => name.split(" ")[0];
 
 /** One member, opened from the list: whether they can book, then everything about them in one scroll. */
-export function MemberPanel({ member, now, loadDetails, onClose, returnTo }: { member: MemberRow | null; now: Date; loadDetails: LoadDetails; onClose: () => void; returnTo: () => void }) {
+export function MemberPanel({ member, now, loadDetails, onClose, returnTo }: { member: MemberIdentity | null; now: Date; loadDetails: LoadDetails; onClose: () => void; returnTo: () => void }) {
   // Kept while the panel slides away, so it doesn't empty out on the way. Each opening starts afresh.
-  const [last, setLast] = useState<{ member: MemberRow; visit: number } | null>(null);
+  const [last, setLast] = useState<{ member: MemberIdentity; visit: number } | null>(null);
   const [wasOpen, setWasOpen] = useState(false);
   if (wasOpen !== (member !== null)) {
     setWasOpen(member !== null);
@@ -42,7 +42,7 @@ export function MemberPanel({ member, now, loadDetails, onClose, returnTo }: { m
   );
 }
 
-function Person({ member, now, loadDetails, onClose }: { member: MemberRow; now: Date; loadDetails: LoadDetails; onClose: () => void }) {
+function Person({ member, now, loadDetails, onClose }: { member: MemberIdentity; now: Date; loadDetails: LoadDetails; onClose: () => void }) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const name = firstName(member.name);
@@ -99,7 +99,7 @@ function Person({ member, now, loadDetails, onClose }: { member: MemberRow; now:
 }
 
 /** The first thing anyone asks: can they come in? */
-function Standing({ member }: { member: MemberRow }) {
+function Standing({ member }: { member: MemberIdentity }) {
   const name = firstName(member.name);
   const suspended = member.status === "Suspended";
   const ok = canBook(member) && !suspended;
@@ -117,7 +117,7 @@ function Standing({ member }: { member: MemberRow }) {
 
 const RECENT = 3;
 
-function History({ member, details, now, onClose }: { member: MemberRow; details: MemberDetails; now: Date; onClose: () => void }) {
+function History({ member, details, now, onClose }: { member: MemberIdentity; details: MemberDetails; now: Date; onClose: () => void }) {
   const [everyVisit, setEveryVisit] = useState(false);
   const [medical, setMedical] = useState(false);
   const { bookings, bookingCount, payments, passes, induction, membership } = details;

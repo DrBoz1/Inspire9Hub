@@ -49,6 +49,9 @@ export interface WorkspaceRow {
   min_minutes?: number | null;
   max_minutes?: number | null;
   active?: boolean | null;
+  image_url?: string | null;
+  /** What the member's plan takes off, already in the prices above (lib/billing/discount.ts). */
+  member_discount_percent?: number;
 }
 
 /** One booking as the server sends it to the map. Deliberately minimal: no member

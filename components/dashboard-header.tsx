@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { ChevronRight, MapPin } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarEdgeToggle } from "./sidebar-edge-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { adminPageLabel } from "@/lib/admin-nav";
 import { useHubClock } from "./use-hub-clock";
@@ -19,7 +20,8 @@ export function DashboardHeader({ area = "member" }: { area?: "member" | "admin"
   const admin = area === "admin";
 
   return <header className="hub-header">
-    <SidebarTrigger className="hub-sidebar-trigger" aria-label="Toggle sidebar" />
+    <SidebarEdgeToggle />
+    <SidebarTrigger className="hub-sidebar-trigger" aria-label="Open menu" />
     <div className="hub-breadcrumb"><span>{admin ? "Admin portal" : "Member hub"}</span><ChevronRight size={13} aria-hidden /><strong>{admin ? adminPageLabel(pathname) : PAGE_LABELS[pathname] ?? "Inspire9"}</strong></div>
     <div className="hub-header-location"><MapPin size={13} /><span>Melbourne</span>{time && <><span className="hub-header-divider" /><time>{time}</time></>}</div>
     <ThemeToggle />

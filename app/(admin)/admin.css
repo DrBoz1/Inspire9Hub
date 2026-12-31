@@ -8,11 +8,41 @@
   --color-slate-800: #2e2a29; --color-slate-900: #1f1d1d; --color-slate-950: #141313;
 }
 
-/* Sidebar */
-.admin-sidebar .hub-nav-link { position: relative; }
+/* Sidebar. Its shape is shared with members' (member-hub.css); these are the staff-only pieces, and the heights it tightens up at to fit ten pages. */
 .admin-nav-count { display: grid; place-items: center; min-width: 20px; height: 18px; margin-left: auto; padding: 0 6px; border-radius: 9px; background: #e31e24; color: #fff; font-size: 9px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
-[data-collapsible="icon"] .admin-nav-count { position: absolute; top: 5px; right: 5px; min-width: 15px; height: 15px; padding: 0 4px; font-size: 8px; box-shadow: 0 0 0 2px var(--hub-paper); }
-.admin-queue-count { display: block; margin: 16px 0 12px; color: var(--hub-red); font-family: Georgia, "Times New Roman", serif; font-size: 46px; font-weight: 400; line-height: 1; letter-spacing: -.04em; }
+[data-collapsible="icon"] .admin-nav-count { position: absolute; }
+.hub-side-link .admin-side-count { flex-shrink: 0; min-width: 22px; height: 20px; border-radius: 10px; background: #d5181e; font-size: 12px; }
+.admin-side-card.hub-location-card { display: flex; flex-shrink: 0; align-items: center; gap: 10px; height: 62px; margin: auto 0 0; padding: 0 12px; }
+.admin-side-card > strong { min-width: 20px; color: var(--hub-red); font-size: 30px; font-weight: 500; line-height: 1; letter-spacing: -.04em; text-align: center; }
+.admin-side-card > span { flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; white-space: nowrap; }
+.admin-side-card b { display: block; font-size: 13px; font-weight: 500; }
+[data-collapsible="icon"] .hub-side-link .admin-side-count { top: 1px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; font-size: 11px; box-shadow: 0 0 0 2px var(--admin-side-under, #fbf9f9); }
+.dark .admin-side-count { --admin-side-under: var(--hub-side); }
+
+/* Shorter windows tighten up, then let go of the extras, before a page is ever hidden. */
+@media (max-height: 889px) {
+  :where(:root:has(.admin-shell)) .hub-side-head { height: 104px; }
+  :where(:root:has(.admin-shell)) .hub-side-brand { gap: 5px; }
+  :where(:root:has(.admin-shell)) .hub-side-logo { width: 102px; height: 54px; }
+  :where(:root:has(.admin-shell)) .hub-side-nav.hub-sidebar-content { gap: 8px; }
+  :where(:root:has(.admin-shell)) .hub-side-list { gap: 2px; }
+  :where(:root:has(.admin-shell)) .hub-side-link.hub-nav-link { height: 36px; }
+  :where(:root:has(.admin-shell)) .admin-side-card.hub-location-card { display: none; }
+  :where(:root:has(.admin-shell)) .hub-side-foot { padding-block: 11px; }
+  :where(:root:has(.admin-shell)) [data-collapsible="icon"] .hub-side-link.hub-nav-link { min-height: 36px; }
+  :where(:root:has(.admin-shell)) [data-collapsible="icon"] .hub-side-nav.hub-sidebar-content { padding-bottom: 2px; }
+  :where(:root:has(.admin-shell)) [data-collapsible="icon"] .hub-side-foot { gap: 0; padding-block: 4px; }
+}
+@media (max-height: 719px) {
+  :where(:root:has(.admin-shell)) .hub-side-head { height: 72px; }
+  :where(:root:has(.admin-shell)) .hub-side-caption { display: none; }
+  :where(:root:has(.admin-shell)) .hub-side-logo { width: 95px; height: 50px; }
+  :where(:root:has(.admin-shell)) .hub-side-nav.hub-sidebar-content { gap: 0; padding-block: 2px 4px; }
+  :where(:root:has(.admin-shell)) .hub-side-group:first-child .hub-side-label { display: none; }
+  :where(:root:has(.admin-shell)) .hub-side-label { height: 13px; }
+  :where(:root:has(.admin-shell)) .hub-side-label .hub-side-words { display: none; }
+  :where(:root:has(.admin-shell)) .hub-side-label::after { right: 10px; width: auto; opacity: .7; }
+}
 
 /* Page header */
 .admin-page-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 26px; }
@@ -886,11 +916,10 @@ li[data-open] > .admin-decision-note { grid-template-rows: 1fr; opacity: 1; }
 .hub-loading > .admin-notices-board { min-height: 223px; }
 
 /* Announcements: writing one, or changing one */
-.admin-notice-preview { margin: 16px 26px 0; padding: 0 20px; border-radius: 14px; background: var(--hub-soft); }
-.admin-notice-preview .hub-announcement { padding: 18px 0; border: 0; }
-.admin-notice-preview .hub-announcement-meta { font-size: 12.5px; }
-.admin-notice-preview h3 { font-size: 16px; }
-.admin-notice-preview p { font-size: 14px; line-height: 1.6; }
+.admin-notice-preview { margin: 16px 26px 0; }
+.admin-notice-preview .hub-notice { padding: 16px 20px; border-radius: 14px; background: var(--hub-soft); }
+.admin-notice-preview .hub-notice > i { background: var(--hub-paper); }
+.admin-notice-preview .hub-alert { margin: 0; }
 .admin-notice-preview [data-placeholder] { opacity: .75; }
 .admin-notice-types { clear: both; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .admin-notice-types label { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--hub-line); border-radius: 11px; font-size: 13.5px; cursor: pointer; transition: border-color .15s, background .15s; }
@@ -946,7 +975,7 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 .dark .admin-date-input { color-scheme: dark; }
 .admin-form-label small[data-near] { color: #7a4b08; }
 .dark .admin-form-label small[data-near] { color: var(--hub-amber); }
-.hub-announcement [data-placeholder] { color: var(--hub-muted); font-style: italic; opacity: .8; }
+:is(.hub-notice, .hub-alert) [data-placeholder] { color: var(--hub-muted); font-style: italic; opacity: .8; }
 /* Staff management */
 .admin-you { display: inline-block; margin-left: 8px; padding: 1px 6px; border-radius: 5px; background: var(--hub-soft); color: var(--hub-muted); font-size: 9px; font-weight: 500; letter-spacing: .04em; vertical-align: 1px; }
 .admin-role-badge { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 3px 8px; border-radius: 6px; background: var(--hub-soft); color: var(--hub-muted); font-size: 10px; font-weight: 500; white-space: nowrap; }
@@ -1514,6 +1543,95 @@ textarea.admin-text-input { display: block; height: auto; min-height: 128px; pad
 @media (max-width: 560px) {
   .admin-lead-grid { grid-template-columns: minmax(0, 1fr); }
   }
+
+/* Memberships: what they bring in leads the page, then who needs a call, then the plans and who's on them. */
+.admin-memberships-page > section + section { margin-top: 20px; }
+.admin-memberships-page .admin-page-actions .hub-button { gap: 10px; }
+.admin-memberships-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 22px 26px 6px; }
+.admin-memberships-head h2 { font-size: 18px; font-weight: 500; letter-spacing: -.025em; }
+.admin-memberships-head p { width: 100%; color: var(--hub-muted); line-height: 1.5; }
+.admin-memberships-head a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--hub-muted); font-size: 13px; }
+.admin-memberships-head a:hover { color: var(--hub-ink); }
+
+/* Not hearing from Stripe */
+.admin-memberships-deaf { display: flex; gap: 16px; padding: 20px 24px; border-radius: 15px; background: color-mix(in srgb, var(--hub-amber) 12%, var(--hub-paper)); }
+.admin-memberships-deaf > svg { flex-shrink: 0; margin-top: 2px; color: var(--warn); }
+.admin-memberships-deaf h2 { font-size: 16px; font-weight: 500; letter-spacing: -.015em; }
+.admin-memberships-deaf p { max-width: 70ch; margin-top: 3px; line-height: 1.55; }
+.admin-memberships-deaf ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.admin-memberships-deaf code { display: block; padding: 5px 10px; border-radius: 7px; background: var(--hub-paper); font-size: 12.5px; user-select: all; }
+
+/* The money */
+.admin-memberships-money { display: grid; grid-template-columns: minmax(230px, .8fr) minmax(0, 1.5fr); align-items: center; gap: 26px 52px; padding: 28px 30px; border-radius: 17px; background: var(--lead); color: var(--lead-text); }
+.admin-memberships-money:not(:has(ul)) { grid-template-columns: minmax(0, 1fr); padding: 24px 28px; }
+.admin-memberships-money h2 { color: var(--lead-ink); font-size: 18px; font-weight: 500; letter-spacing: -.025em; }
+.admin-memberships-money h2 strong { display: block; font-size: 52px; font-weight: 500; letter-spacing: -.045em; line-height: 1.05; }
+.admin-memberships-money header p { max-width: 44ch; margin-top: 6px; line-height: 1.55; }
+.admin-memberships-money li { position: relative; display: grid; grid-template-columns: 158px 82px minmax(0, 1fr) 64px; align-items: center; gap: 12px; min-height: 34px; padding: 0 8px; border-radius: 8px; outline-offset: 0; }
+.admin-memberships-money li:hover { background: var(--lead-track); }
+.hub-shell .admin-memberships-money li:focus-visible { outline: 2px solid var(--lead-ink); }
+.admin-memberships-money li > span { min-width: 0; overflow: hidden; color: var(--lead-ink); text-overflow: ellipsis; white-space: nowrap; }
+.admin-memberships-money small { color: var(--lead-text); font-size: 12.5px; }
+.admin-memberships-money li > i { height: 10px; }
+.admin-memberships-money li > i > i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--lead-later); }
+.admin-memberships-money li > b { color: var(--lead-ink); font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.admin-memberships-money li[data-share]::after { content: attr(data-share); position: absolute; right: 84px; z-index: 1; padding: 5px 10px; border-radius: 8px; background: var(--lead-tip); color: var(--lead-tip-ink); font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.admin-memberships-money li[data-share]:is(:hover, :focus-visible)::after { opacity: 1; }
+
+/* Worth a call */
+.admin-memberships-person { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.25fr) 17px; }
+.admin-memberships-why { color: var(--hub-muted); line-height: 1.45; }
+.admin-memberships-why:is([data-reason="failed"], [data-reason="lapsed"]) { color: var(--alarm); }
+.admin-memberships-why[data-reason="unfinished"] { color: var(--warn); }
+
+/* Plans */
+.admin-memberships-plans > ul { padding: 4px 12px 12px; }
+.admin-memberships-plan { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.15fr) 112px 92px 17px; align-items: center; gap: 0 20px; width: 100%; padding: 13px 14px; border-radius: 14px; text-align: left; cursor: pointer; transition: background .15s; }
+.admin-memberships-plan:hover:not(:disabled) { background: color-mix(in srgb, var(--hub-soft) 65%, transparent); }
+.admin-memberships-plan:disabled { cursor: default; }
+.admin-memberships-plan:disabled > svg { visibility: hidden; }
+.hub-shell .admin-memberships-plan:focus-visible { outline-offset: -2px; }
+.admin-memberships-plan > svg { color: var(--hub-muted); transition: transform .2s ease-out; }
+.admin-memberships-plan[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.admin-memberships-plan small { display: block; margin-top: 1px; color: var(--hub-muted); font-size: 13px; line-height: 1.45; }
+.admin-memberships-name strong { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 16px; font-weight: 500; letter-spacing: -.02em; }
+.admin-memberships-name .admin-flag { font-style: normal; letter-spacing: 0; }
+.admin-memberships-plan b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.admin-memberships-cents { text-align: right; }
+.admin-memberships-cents b { font-size: 16px; }
+.admin-memberships-people { padding: 2px 14px 14px; }
+.admin-memberships-people > p { display: flex; gap: 9px; max-width: 74ch; margin-bottom: 8px; color: var(--hub-muted); font-size: 13px; line-height: 1.55; }
+.admin-memberships-people > p svg { flex-shrink: 0; margin-top: 2px; }
+.admin-memberships-people > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 2px 10px; padding: 8px; border-radius: 12px; background: color-mix(in srgb, var(--hub-soft) 60%, transparent); }
+.admin-memberships-people button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px; border-radius: 9px; text-align: left; cursor: pointer; }
+.admin-memberships-people button:hover { background: var(--hub-lift); }
+.admin-memberships-people button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-memberships-people small { flex-shrink: 0; color: var(--hub-muted); font-size: 12.5px; }
+.admin-memberships-people small[data-tone="danger"] { color: var(--alarm); }
+.admin-memberships-people small[data-tone="warning"] { color: var(--warn); }
+@container members (max-width: 860px) {
+  .admin-memberships-money { grid-template-columns: minmax(0, 1fr); padding: 24px 20px 20px; }
+  .admin-memberships-money header { padding: 0 8px; }
+  .admin-memberships-plan { grid-template-columns: minmax(0, 1fr) auto 17px; gap: 6px 16px; }
+  .admin-memberships-name { grid-column: 1 / span 2; }
+  .admin-memberships-plan > svg { grid-row: 1 / span 2; grid-column: 3; }
+  .admin-memberships-price { grid-column: 1; grid-row: 2; }
+  .admin-memberships-count { grid-column: 1; grid-row: 3; }
+  .admin-memberships-cents { grid-column: 2; grid-row: 2 / span 2; align-self: end; }
+}
+@container members (max-width: 560px) {
+  .admin-memberships-head { padding: 20px 18px 4px; }
+  .admin-memberships-money h2 strong { font-size: 44px; }
+  .admin-memberships-money li { grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px 10px; padding-block: 7px; }
+  .admin-memberships-money li > i { grid-row: 2; grid-column: 1 / -1; }
+  .admin-memberships-money li[data-share]::after { right: 8px; bottom: calc(100% - 4px); }
+  .admin-memberships-deaf { padding: 18px; }
+  .admin-memberships-person { grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; }
+  .admin-memberships-person .admin-memberships-why { grid-column: 2; grid-row: 2; font-size: 13px; }
+  .admin-memberships-person > svg { display: none; }
+  .admin-memberships-plans > ul { padding: 4px 6px 8px; }
+  .admin-memberships-people { padding-inline: 6px; }
+}
 
 /* Insights: the leads funnel, across the full width, splitting into two columns when there's room. */
 

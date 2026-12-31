@@ -60,8 +60,9 @@ It is built on the Next.js App Router with React Server Components and Server Ac
 
 | Feature | What it does |
 | --- | --- |
+| **Overview** | Opens on their next booking: a photo of the room, a countdown, and where it is on the floor plan. Then which rooms are free right now, at their own price, what else they have booked, the noticeboard and their plan. New members see the steps to their first booking instead. |
 | **Safety induction** | A guided form covering contact details, health and emergency information. Booking stays locked until staff approve it, enforced on the server. |
-| **Interactive floor plan** | A zoomable plan of Level 1 with live availability. Drag a time window and every room recolours to show what's free. |
+| **Interactive floor plan** | A zoomable plan of Level 1 with live availability. Drag a time window and every room recolours to show what's free, then open one for its photo and the member's own price. The schedule shows the same day as a track per room, for finding a time rather than a place. |
 | **Room booking** | Pick a room, date and time, then pay through Stripe Checkout. The slot is held the moment checkout starts, so nobody else can take it mid-payment. |
 | **Memberships** | Join a monthly or yearly plan, see the next payment date, manage the card and download receipts through Stripe's billing portal. Plans can include a member rate on room bookings. |
 | **Hub assistant** | Understands plain-English requests such as *"book the Dream Room tomorrow 2 to 4pm"*, checks availability and starts the booking without leaving the chat. |
@@ -77,11 +78,11 @@ It is built on the Next.js App Router with React Server Components and Server Ac
 | **Insights** | Revenue over time, utilisation per room against real opening hours, a busy-hours heatmap, top spenders, cancellation patterns and the enquiry funnel. Exportable to CSV. |
 | **Leads** | A sales pipeline from enquiry to member. The page opens on who needs an answer: overdue follow-ups, enquiries nobody has replied to, and people who've gone quiet. Logging a call or email also books the next follow-up and moves a new enquiry on. |
 | **Booking schedule** | Pick a day to see every room against the hours, with day passes alongside, or search every booking by member or room. Cancel with or without a refund. A refund is worked out from when the booking was cancelled, and one that fails stays at the top of the page until it goes through. |
-| **Memberships** | Plans synced from Stripe, who is on each one, who is leaving, and monthly recurring revenue. |
+| **Memberships** | What memberships bring in a month and which plans it comes from, then who's worth a call: payments that failed, people who started joining but didn't finish, and people who are leaving. Plans are synced from Stripe, and opening one shows who's on it. If Stripe isn't sending the hub its membership events, the page says which ones to turn on. |
 | **Compliance** | The induction review queue with approve and reject, and a complete audit trail. |
 | **Space management** | Set each room's price, photo and features, mark a lower price as an offer or as the new normal, and stop a room taking bookings while the ones already made still stand. Hot desks go on sale as day passes at one price. |
 | **Members** | See who's booked in today, when each member is next in, and who's gone quiet. Open anyone for their bookings, payments, membership, induction and passes. |
-| **Announcements** | Post notices to every member's dashboard, with an end date if they need one. Urgent alerts always come first, and the page shows the noticeboard as members see it, plus anything that's ended, archived or has no room. |
+| **Announcements** | Post notices to every member's dashboard, with an end date if they need one. Urgent alerts go across the top of every member's overview, and the page shows the noticeboard as members see it, plus anything that's ended, archived or has no room. |
 | **Staff** | Grant or revoke staff access. |
 | **Alerts** | The team inbox hears about new enquiries, new members, cancellations and failed payments. |
 
@@ -419,8 +420,8 @@ inspire9-hub/
 | --- | --- | --- |
 | `/login`, `/signup`, `/forgot-password`, `/reset-password` | Everyone | Accounts |
 | `/enquire` | Everyone | Ask about space, no account needed |
-| `/dashboard` | Members | Home: next booking, membership, notices, activity |
-| `/spaces` | Members | Interactive floor plan |
+| `/dashboard` | Members | Overview: next booking, rooms free now, notices, plan |
+| `/spaces` | Members | Interactive floor plan. `?space=boardroom` opens it on one space |
 | `/bookings` | Members | Room list and booking |
 | `/history` | Members | Bookings, payments, passes and activity |
 | `/membership` | Members | Plans, billing and receipts |

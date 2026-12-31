@@ -35,6 +35,8 @@ export interface MapProps {
   memberName: string;
   /** Set when the rooms themselves couldn't be loaded. */
   roomsError: string | null;
+  /** A space to open on, by its place on the plan: how the overview links to a room. Ignored if it isn't one of theirs. */
+  openSpace?: string | null;
 }
 
 /** A one-line strip under the time rail: something the member should know. */
@@ -99,7 +101,7 @@ function defaultWindow(date: string): [number, number] {
   return [from, Math.min(from + 60, close)];
 }
 
-export default function App({ workspaces, memberName, roomsError }: MapProps) {
+export default function App({ workspaces, memberName, roomsError, openSpace = null }: MapProps) {
   const [date, setDate] = useState(initialDate);
   const [[from, to], setWindow] = useState<[number, number]>(() => defaultWindow(initialDate()));
   const [view, setView] = useState<ViewMode>('map');
@@ -112,7 +114,7 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
   }, []);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [hiddenStatuses, setHiddenStatuses] = useState<Availability[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => (workspaces.some((w) => w.floorplan_id === openSpace && w.active !== false) ? openSpace : null));
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [justBooked, setJustBooked] = useState<Booking | null>(null);
   const [listOpen, setListOpen] = useState(false);
@@ -271,6 +273,11 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
   }, [matching, status]);
 
   const selected = selectedId ? spaces.find((s) => s.id === selectedId) ?? null : null;
+  const photos = useMemo(() => new Map(workspaces.flatMap((w) => (w.floorplan_id && w.image_url ? [[w.floorplan_id, w.image_url] as const] : []))), [workspaces]);
+  // The row behind it carries the photo and the member's rate; the drawing knows neither.
+  const row = selected?.workspaceId ? workspaces.find((w) => w.id === selected.workspaceId) : undefined;
+  const about = { photo: selected?.group === 'rooms' ? row?.image_url ?? null : null, discount: row?.member_discount_percent ?? 0,
+    describe: !row || !!row.description?.trim() || SPACES.find((s) => s.id === selected?.id)?.name === selected?.name };
 
   // ── handlers ─────────────────────────────────────────────────────────────
   const changeWindow = useCallback(
@@ -422,7 +429,7 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
     <div
       ref={rootRef}
       data-map-root
-      className="@container relative flex h-full w-full flex-col overflow-hidden bg-white dark:bg-slate-900"
+      className="@container relative flex h-full w-full flex-col overflow-hidden bg-(--hub-paper)"
     >
       {width !== null && (<>
       <TopBar
@@ -454,7 +461,7 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
               <span className="tnum font-semibold" style={{ color: 'var(--color-status-available-ink)' }}>
                 {counts.available}
               </span>{' '}
-              available
+              free
             </>
           )
         }
@@ -538,7 +545,7 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
                     cameraRef={cameraRef}
                   />
                 </div>
-                {compact && !selected && <p className="fp-map-hint pointer-events-none absolute inset-x-0 bottom-5 text-center text-[11px]" style={{ color: 'var(--color-ink-500)' }}>Pinch to zoom · Tap a space to explore</p>}
+                {compact && !selected && <p className="fp-map-hint pointer-events-none absolute inset-x-0 bottom-3 text-center text-[12.5px]" style={{ color: 'var(--color-ink-500)' }}>Pinch to zoom · Tap a space to explore</p>}
               </div>
 
               <div className="fp-map-toolbar pointer-events-none absolute inset-x-0 bottom-0 h-14">
@@ -546,14 +553,14 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
                   {/* Only float the legend when the sidebar isn't carrying it --
                       otherwise it sits on top of the drawing and collides with it. */}
                   <div
-                    className={`pointer-events-auto absolute bottom-2 left-3 ${
+                    className={`pointer-events-auto absolute bottom-2 left-4 ${
                       layout.floatLegend ? '' : 'hidden'
                     }`}
                   >
                     {legendEl}
                   </div>
                   <div
-                    className="fp-zoom-controls pointer-events-auto absolute bottom-2 right-3 flex overflow-hidden rounded-lg border"
+                    className="fp-zoom-controls pointer-events-auto absolute bottom-2 right-4 flex overflow-hidden rounded-xl border"
                     style={{
                       background: 'var(--color-surface-0)',
                       borderColor: 'var(--color-border)',
@@ -588,6 +595,8 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
               spaces={matching}
               bookings={bookings}
               status={status}
+              subline={subline}
+              photos={photos}
               date={date}
               from={from}
               to={to}
@@ -624,6 +633,7 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
             onBook={book}
             justBooked={justBooked}
             onDismissConfirmation={() => setJustBooked(null)}
+            {...about}
           />
         )}
       </div>
@@ -654,8 +664,8 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
       {compact && (
         <button
           onClick={() => setListOpen(true)}
-          className="absolute bottom-4 left-4 z-30 flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-white"
-          style={{ background: 'var(--color-brand)', boxShadow: 'var(--shadow-e3)' }}
+          className="absolute bottom-2 left-4 z-30 flex h-10 cursor-pointer items-center gap-2 rounded-[10px] px-4 text-[14px] font-medium text-white"
+          style={{ background: 'var(--color-brand)' }}
         >
           <List size={16} aria-hidden />
           {matching.filter((s) => s.bookable).length} spaces
@@ -685,6 +695,7 @@ export default function App({ workspaces, memberName, roomsError }: MapProps) {
             onBook={book}
             justBooked={justBooked}
             onDismissConfirmation={() => setJustBooked(null)}
+            {...about}
           />
         </div>
       )}

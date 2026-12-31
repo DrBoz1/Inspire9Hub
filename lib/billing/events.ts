@@ -11,6 +11,44 @@ export type WebhookRoute = "booking-expired" | "booking-paid" | "subscription-ch
 export const SUBSCRIPTION_EVENTS = ["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"] as const;
 export const INVOICE_EVENTS = ["invoice.paid", "invoice.payment_failed"] as const;
 
+/** Everything the hub hears about a membership after someone joins. */
+export const MEMBERSHIP_EVENTS = [...SUBSCRIPTION_EVENTS, ...INVOICE_EVENTS] as const;
+export const WEBHOOK_PATH = "/api/webhooks/stripe";
+
+type WebhookEndpoint = { url: string; status: string; enabled_events: string[] };
+export type MissingNews = {
+  /** Membership events Stripe isn't sending. */
+  events: string[];
+  /** False when Stripe has no working webhook for the hub at all. */
+  webhook: boolean;
+  /** The worst of what goes wrong: new members don't show up, changes don't, or only the emails are missed. */
+  effect: "joining" | "changes" | "emails";
+};
+
+/**
+ * Which membership events Stripe isn't sending the hub, judged from the webhooks
+ * set up in Stripe. Null when it's all arriving, or when running locally with no
+ * webhook, where `stripe listen` delivers events Stripe doesn't list.
+ */
+export function missingMembershipNews(endpoints: WebhookEndpoint[], siteUrl: string | undefined): MissingNews | null {
+  const parse = (url: string | undefined) => (url && URL.canParse(url) ? new URL(url) : null);
+  const site = parse(siteUrl);
+  const hub = endpoints.filter((e) => e.status === "enabled" && parse(e.url)?.pathname.replace(/\/$/, "") === WEBHOOK_PATH);
+  // This site's own webhook if there is one; otherwise any of the hub's, for a site with two addresses.
+  const own = hub.filter((e) => parse(e.url)?.host === site?.host);
+  const ours = own.length ? own : hub;
+  if (!ours.length && (!site || ["localhost", "127.0.0.1"].includes(site.hostname))) return null;
+
+  const heard = new Set(ours.flatMap((e) => e.enabled_events));
+  const hears = (event: string) => heard.has("*") || heard.has(event);
+  const events = MEMBERSHIP_EVENTS.filter((e) => !hears(e));
+  // A finished checkout also records the new member, so either event is enough for joining.
+  const joining = hears("customer.subscription.created") || hears("checkout.session.completed");
+  if (!events.length || (joining && events.every((e) => e === "customer.subscription.created"))) return null;
+  const changes = hears("customer.subscription.updated") && hears("customer.subscription.deleted");
+  return { events, webhook: ours.length > 0, effect: !joining ? "joining" : !changes ? "changes" : "emails" };
+}
+
 type CheckoutFacts = { mode?: string | null; metadata?: Record<string, string> | null } | null;
 
 /**
